@@ -229,9 +229,10 @@ cd frontend && npm run build
 
 | Member | Role | AWS Builder Center Alias | SheerID Verified |
 |--------|------|--------------------------|------------------|
-| *Team Leader Name* | Architecture, Backend & Cloud Deploy | `@alias-1` | Pending / Verified |
-| *Team Member 2* | Frontend & Bilingual UX | `@alias-2` | Pending / Verified |
-| *Team Member 3* | Research, Testing & Demo | `@alias-3` | Pending / Verified |
+| *Tanmay Santosh Bhor* | Architecture, Backend & Cloud Deploy | `@tanmaybhor04` | Verified |
+| *Soham Nitin Kolekar* | Frontend & Bilingual UX | `@alias-2` | Verified |
+| *Jay Laxman Patil* | Research, Testing & Demo | `@alias-3` | Verified |
+| *Ishwar Singh Chouhan* | Research, Testing & Demo | `@alias-3` | Verified |
 
 *(See [`docs/SUBMISSION_CHECKLIST.md`](./docs/SUBMISSION_CHECKLIST.md) for Techfest Round 1 rules and [`docs/DEMO_VIDEO_SCRIPT.md`](./docs/DEMO_VIDEO_SCRIPT.md) for the 3-minute demo outline.)*
 
