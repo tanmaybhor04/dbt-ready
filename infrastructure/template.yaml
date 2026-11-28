@@ -1,0 +1,494 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  DBT Ready — Scholarship Payment Pre-Check (IIT Bombay Techfest Campus to Cloud Hackathon).
+  Serverless architecture with S3 temporary uploads (1-day auto-delete), DynamoDB anonymous stats,
+  Lambda + HTTP API Gateway, Textract, Bedrock, Translate, Polly, CloudFront HTTPS hosting, and $10 Budget Alert.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Deployment environment tag.
+
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Optional email address for $10 monthly AWS Budget alerts. Leave blank to skip email subscription.
+
+  BedrockModelId:
+    Type: String
+    Default: anthropic.claude-3-haiku-20240307-v1:0
+    Description: Amazon Bedrock model ID for plain-language explanations (falls back to template engine if unavailable).
+
+  BedrockRegion:
+    Type: String
+    Default: ap-south-1
+    Description: AWS Region used for Amazon Bedrock API invocations.
+
+  EnableCloudFront:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Set to true if account has CloudFront enabled, or false to use direct S3 website hosting (bypasses CloudFront 403 AccessDenied on new accounts).
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  IsProd: !Equals [!Ref Environment, "prod"]
+  CreateCloudFront: !Equals [!Ref EnableCloudFront, "true"]
+  SkipCloudFront: !Equals [!Ref EnableCloudFront, "false"]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - x86_64
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        LOCAL_MODE: "false"
+        UPLOAD_BUCKET: !Ref UploadsBucket
+        STATS_TABLE: !Ref StatsTable
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        BEDROCK_REGION: !Ref BedrockRegion
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # 1. Amazon S3 — Temporary Document Uploads Bucket (1-day auto-deletion)
+  # ---------------------------------------------------------------------------
+  UploadsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "dbt-ready-uploads-${AWS::AccountId}-${Environment}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: AutoDeleteUploadedDocumentsAfter1Day
+            Status: Enabled
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - GET
+              - PUT
+              - POST
+              - HEAD
+            AllowedOrigins:
+              - "*"
+            MaxAge: 3000
+      Tags:
+        - Key: Project
+          Value: DBTReady
+        - Key: Environment
+          Value: !Ref Environment
+
+  # ---------------------------------------------------------------------------
+  # 2. Amazon S3 + CloudFront (HTTPS) — Frontend Static Hosting
+  # ---------------------------------------------------------------------------
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "dbt-ready-frontend-${AWS::AccountId}-${Environment}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: !If [CreateCloudFront, true, false]
+        BlockPublicPolicy: !If [CreateCloudFront, true, false]
+        IgnorePublicAcls: !If [CreateCloudFront, true, false]
+        RestrictPublicBuckets: !If [CreateCloudFront, true, false]
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Project
+          Value: DBTReady
+        - Key: Environment
+          Value: !Ref Environment
+
+  FrontendOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: CreateCloudFront
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-frontend-oac"
+        Description: Origin Access Control for DBT Ready frontend S3 bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: CreateCloudFront
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontServicePrincipalReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
+
+  FrontendS3PublicPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: SkipCloudFront
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublicReadGetObject
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: CreateCloudFront
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "DBT Ready HTTPS CDN (${Environment})"
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: S3FrontendOrigin
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !Ref FrontendOAC
+            S3OriginConfig: {}
+          - Id: HttpApiOrigin
+            DomainName: !Sub "${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+            CustomOriginConfig:
+              HTTPSPort: 443
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols:
+                - TLSv1.2
+        DefaultCacheBehavior:
+          TargetOriginId: S3FrontendOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          # AWS Managed-CachingOptimized
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f3
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: HttpApiOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods:
+              - GET
+              - HEAD
+              - OPTIONS
+              - PUT
+              - POST
+              - PATCH
+              - DELETE
+            CachedMethods:
+              - GET
+              - HEAD
+            # AWS Managed-CachingDisabled & Managed-AllViewerExceptHostHeader
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+      Tags:
+        - Key: Project
+          Value: DBTReady
+        - Key: Environment
+          Value: !Ref Environment
+
+  # ---------------------------------------------------------------------------
+  # 3. Amazon DynamoDB — Anonymous Usage Counters (Zero PII)
+  # ---------------------------------------------------------------------------
+  StatsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !If [IsProd, "dbt-ready-stats", !Sub "dbt-ready-stats-${Environment}"]
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: stat_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: stat_key
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Project
+          Value: DBTReady
+        - Key: Environment
+          Value: !Ref Environment
+
+  # ---------------------------------------------------------------------------
+  # 4. Amazon API Gateway — HTTP API with CORS Enabled
+  # ---------------------------------------------------------------------------
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Requested-With
+        MaxAge: 300
+
+  # ---------------------------------------------------------------------------
+  # 5. CloudWatch Log Groups (7-day retention, zero PII logged by handlers)
+  # ---------------------------------------------------------------------------
+  ExtractLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-extract"
+      RetentionInDays: 7
+
+  VerdictLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-verdict"
+      RetentionInDays: 7
+
+  # ---------------------------------------------------------------------------
+  # 6. Least-Privilege IAM Roles for Lambda Functions
+  # ---------------------------------------------------------------------------
+  ExtractFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ExtractTextractAndTempS3Access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AllowTextractOCR
+                Effect: Allow
+                Action:
+                  - textract:DetectDocumentText
+                  - textract:AnalyzeDocument
+                Resource: "*"
+              - Sid: AllowTempUploadAndImmediateDelete
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:DeleteObject
+                Resource: !Sub "${UploadsBucket.Arn}/*"
+
+  VerdictFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: VerdictAIAndAnonymousStatsAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AllowAnonymousStatsDynamoDB
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:Scan
+                Resource: !GetAtt StatsTable.Arn
+              - Sid: AllowBedrockPlainLanguageExplanation
+                Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                Resource:
+                  - "arn:aws:bedrock:*::foundation-model/*"
+                  - "arn:aws:bedrock:*:*:inference-profile/*"
+              - Sid: AllowTranslateHindi
+                Effect: Allow
+                Action:
+                  - translate:TranslateText
+                Resource: "*"
+              - Sid: AllowPollySpeechSynthesis
+                Effect: Allow
+                Action:
+                  - polly:SynthesizeSpeech
+                Resource: "*"
+
+  # ---------------------------------------------------------------------------
+  # 7. AWS Lambda Functions (Bundled from ../backend/ including matching/)
+  # ---------------------------------------------------------------------------
+  ExtractFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ExtractLogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-extract"
+      Description: Extracts Aadhaar and bank passbook fields via Amazon Textract and immediately redacts 12-digit Aadhaar numbers.
+      CodeUri: ../backend/
+      Handler: extract.handler.lambda_handler
+      Role: !GetAtt ExtractFunctionRole.Arn
+      Events:
+        PostExtract:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/extract
+            Method: POST
+
+  VerdictFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: VerdictLogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-verdict"
+      Description: Evaluates DBT readiness (Green/Amber/Red) with live RBI IFSC lookup, generates Bedrock + Translate + Polly explanations, and serves stats, batch-check, and health endpoints.
+      CodeUri: ../backend/
+      Handler: verdict.handler.lambda_handler
+      Role: !GetAtt VerdictFunctionRole.Arn
+      Events:
+        PostVerdict:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/verdict
+            Method: POST
+        GetIfscLookup:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/ifsc/{code}
+            Method: GET
+        GetStats:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/stats
+            Method: GET
+        PostBatchCheck:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/batch-check
+            Method: POST
+        GetHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/health
+            Method: GET
+
+  # ---------------------------------------------------------------------------
+  # 8. AWS Budgets — $10 Monthly Cost Guardrail
+  # ---------------------------------------------------------------------------
+  MonthlyBudgetAlert:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-monthly-10usd-budget"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: 10
+          Unit: USD
+      NotificationsWithSubscribers: !If
+        - HasAlertEmail
+        - - Notification:
+              NotificationType: ACTUAL
+              ComparisonOperator: GREATER_THAN
+              Threshold: 80
+              ThresholdType: PERCENTAGE
+            Subscribers:
+              - SubscriptionType: EMAIL
+                Address: !Ref AlertEmail
+          - Notification:
+              NotificationType: FORECASTED
+              ComparisonOperator: GREATER_THAN
+              Threshold: 100
+              ThresholdType: PERCENTAGE
+            Subscribers:
+              - SubscriptionType: EMAIL
+                Address: !Ref AlertEmail
+        - !Ref AWS::NoValue
+
+Outputs:
+  ApiEndpoint:
+    Description: Base API URL for frontend VITE_API_URL (includes /api prefix)
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/api"
+
+  ApiBaseUrl:
+    Description: Root API Gateway URL without /api suffix
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+
+  FrontendUrl:
+    Description: URL for the DBT Ready web app
+    Value: !If
+      - CreateCloudFront
+      - !Sub "https://${FrontendDistribution.DomainName}"
+      - !Sub "http://${FrontendBucket}.s3-website.${AWS::Region}.amazonaws.com"
+
+  S3BucketName:
+    Description: Temporary document uploads S3 bucket (1-day auto-delete enabled)
+    Value: !Ref UploadsBucket
+
+  FrontendBucketName:
+    Description: Private S3 bucket hosting the built React frontend
+    Value: !Ref FrontendBucket
+
+  CloudFrontDistributionId:
+    Description: CloudFront Distribution ID (for cache invalidation during frontend deploys)
+    Value: !If
+      - CreateCloudFront
+      - !Ref FrontendDistribution
+      - "NONE"
+
+  StatsTableName:
+    Description: DynamoDB table name storing anonymous usage counters
+    Value: !Ref StatsTable

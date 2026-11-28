@@ -1,0 +1,412 @@
+{
+  "app": {
+    "title": "DBT Ready",
+    "subtitle": "Scholarship Payment Pre-Check",
+    "tagline": "Find the reason your scholarship will fail — before it fails",
+    "heroBadge": "Pre-Check Before You Submit",
+    "heroDescription": "Verify your Aadhaar and bank passbook in 60 seconds. Catch name mismatches, inactive accounts, and NPCI seeding gaps before your scholarship gets rejected.",
+    "startNow": "Start Pre-Check",
+    "trySampleDemo": "Try 1-Click Sample Demo",
+    "studentsChecked": "{{count}} checks completed",
+    "studentCounter": "Check #{{count}} completed on DBT Ready",
+    "statsOffline": "Ready for instant check",
+    "back": "Back",
+    "continue": "Continue",
+    "stepOf": "Step {{current}} of {{total}}",
+    "modeStudent": "Student Check",
+    "modeBatch": "College Batch CSV (Preview)",
+    "awsBadge": "AWS • 0 Docs Stored",
+    "heritageCrest": "Sovereign DBT Pre-Check"
+  },
+  "showcase": {
+    "medallion": "DBT READY",
+    "aadhaarTitle": "Aadhaar Card",
+    "aadhaarName": "PRIYA SHARMA",
+    "aadhaarUid": "XXXX XXXX 0000",
+    "passbookTitle": "Bank Passbook",
+    "passbookBranch": "SBIN0001109 • IIT Powai",
+    "npciBridge": "NPCI / RBI Bridge",
+    "badgeNameMatch": "Name Match 100%",
+    "badgeIfsc": "SBIN0001109 • IIT Powai",
+    "badgePrivacy": "0 Docs Stored"
+  },
+  "home": {
+    "chainTitle": "4-Stage Scholarship DBT Chain",
+    "chainSubtitle": "A break at any stage silently blocks your money — we check stages 1–3 before you submit.",
+    "chainStages": [
+      { "step": "1", "title": "Aadhaar Name", "desc": "Verified ID & DOB" },
+      { "step": "2", "title": "Passbook & IFSC", "desc": "Exact name + RBI branch" },
+      { "step": "3", "title": "NPCI Mapper", "desc": "Active + Aadhaar seeded" },
+      { "step": "4", "title": "Scholarship Credit", "desc": "PFMS transfer succeeds" }
+    ],
+    "evidenceTitle": "Why Students Lose Scholarships (Verified Cases)",
+    "evidenceCards": [
+      {
+        "source": "scholarships.gov.in (NSP Guidelines)",
+        "title": "Name Mismatch Rejects Applications",
+        "summary": "Official NSP rules warn that if the bank account holder's name does not match the applicant's name, applications are rejected with no post-submission correction window.",
+        "url": "https://scholarships.gov.in/",
+        "linkLabel": "NSP Portal"
+      },
+      {
+        "source": "Manipur OBC/SC Dept. Official Notice",
+        "title": "1,428 Students Flagged for UID Not Enabled",
+        "summary": "A state DBT notice reported 1,428 scholarship beneficiaries rejected due to \"UID NEVER ENABLED FOR DBT\" or \"UID DISABLED FOR DBT\" in NPCI mapping.",
+        "url": "https://manipurobcsc.mn.gov.in/?p=2854",
+        "linkLabel": "Official Notice"
+      },
+      {
+        "source": "CareerIndia (Oct 2026) & Buddy4Study",
+        "title": "PFMS Rejections Across Campuses",
+        "summary": "Mass NSP payment failures on PFMS stem from Beneficiary Type mismatches, spelling/initial differences, or unseeded accounts — often discovered only after deadlines.",
+        "url": "https://www.careerindia.com/news/nsp-payment-rejection-2026-fix-pfms-beneficiary-type-errors-delhi-students-011-67487.html",
+        "linkLabel": "Read Report"
+      }
+    ]
+  },
+  "architecture": {
+    "title": "AWS Serverless Architecture & Privacy Inspector",
+    "subtitle": "Built on AWS Free-Tier serverless services with strict Privacy-by-Design.",
+    "statusLabel": "Live Runtime Status",
+    "statusLocal": "Local Mode (FastAPI + Mock AI / Offline Safe)",
+    "statusAws": "AWS Cloud Live (Textract • Bedrock • Translate • Polly)",
+    "statusOffline": "Backend Unreachable (Frontend Preview Mode)",
+    "pipelineTitle": "Request & Privacy Pipeline",
+    "nodes": [
+      {
+        "id": "cloudfront",
+        "title": "CloudFront + S3",
+        "role": "HTTPS Frontend",
+        "detail": "Serves the mobile-first React app globally over HTTPS and routes /api/* calls directly to API Gateway."
+      },
+      {
+        "id": "apigw",
+        "title": "API Gateway + Lambda",
+        "role": "Serverless Compute",
+        "detail": "Runs ExtractFunction and VerdictFunction (Python 3.12) on demand — zero idle server cost, zero request body logging."
+      },
+      {
+        "id": "textract",
+        "title": "Amazon Textract + S3",
+        "role": "OCR & 1-Day Auto-Delete",
+        "detail": "Reads Name, DOB, IFSC, and last 4 digits. Any 12-digit Aadhaar UID is stripped immediately via regex; temp S3 files delete in finally: plus a 1-day lifecycle safety net."
+      },
+      {
+        "id": "bedrock",
+        "title": "Bedrock + Translate + Polly",
+        "role": "Plain Language & Voice",
+        "detail": "Generates supportive explanations & bank letters (with template fallback), translates to Hindi, and speaks via Polly MP3 / Web Speech API."
+      },
+      {
+        "id": "dynamo",
+        "title": "DynamoDB + RBI IFSC",
+        "role": "Anonymous Stats & Live Branch",
+        "detail": "Stores only anonymous Green/Amber/Red counters (stat_key). Queries RBI/Razorpay IFSC directory live with offline prefix fallback."
+      }
+    ],
+    "privacyTitle": "Non-Negotiable Privacy Guarantees",
+    "privacyRules": [
+      "12-digit Aadhaar numbers (plain, spaced, or hyphenated) are stripped before parsing or logging.",
+      "Uploaded images are deleted immediately after Textract finishes (plus S3 1-day expiration rule).",
+      "No login, no OTP, no PII stored in DynamoDB or CloudWatch logs."
+    ],
+    "scopeNote": "Honest Scope: DBT Ready does not query live government NPCI Mapper or PFMS servers directly. Use *99*99*1# or myaadhaar.uidai.gov.in for live seeding verification.",
+    "closeBtn": "Close Inspector"
+  },
+  "features": {
+    "instantCheck": "Quick Pre-Check",
+    "instantCheckDesc": "Photo scan & mismatch detection",
+    "bilingual": "English & Hindi",
+    "bilingualDesc": "Clear fix steps with voice support",
+    "private": "100% Private",
+    "privateDesc": "Aadhaar number never saved or stored"
+  },
+  "steps": {
+    "language": "Language",
+    "privacy": "Privacy",
+    "upload": "Documents",
+    "verify": "Verify Details",
+    "questions": "Quick Check",
+    "result": "Result"
+  },
+  "languageSelector": {
+    "title": "Choose Your Preferred Language",
+    "subtitle": "Select English or Hindi to begin your scholarship pre-check",
+    "enName": "English",
+    "enSub": "Continue in English",
+    "hiName": "हिन्दी",
+    "hiSub": "हिन्दी में जारी रखें",
+    "toggleLabel": "हिंदी"
+  },
+  "privacy": {
+    "title": "Your Privacy Comes First",
+    "subtitle": "Before you take any photo, please keep this important rule in mind:",
+    "highlightTitle": "Important: Mask Your Aadhaar Number",
+    "highlightText": "Cover your 12-digit Aadhaar number before taking the photo. We only need the name and date of birth.",
+    "doTitle": "What we DO",
+    "dos": [
+      "Read only your Name, Date of Birth, IFSC & last 4 account digits",
+      "Automatically strip any 12-digit number if detected",
+      "Delete temporary uploaded photos right after extraction"
+    ],
+    "dontTitle": "What we DON'T do",
+    "donts": [
+      "Never store your Aadhaar number or document photos",
+      "Never share your personal data with third parties",
+      "Never require login, OTP, or Aadhaar authentication"
+    ],
+    "understandBtn": "I Understand — Let's Start"
+  },
+  "upload": {
+    "title": "Upload Document Photos",
+    "subtitle": "Take clear photos or select from gallery. Keep text well-lit and sharp.",
+    "aadhaarTitle": "Aadhaar Card (Name Side)",
+    "aadhaarHint": "Front side showing Name & Date of Birth",
+    "bankTitle": "Bank Passbook / Cheque (First Page)",
+    "bankHint": "Page showing Account Holder Name, IFSC & Account No.",
+    "maskGuideTitle": "Cover your 12-digit number like this:",
+    "maskGuideName": "NAME & DOB — KEEP VISIBLE",
+    "maskGuideUid": "COVER 12-DIGIT NUMBER",
+    "tapToUpload": "Tap to take photo or upload",
+    "cameraOrGallery": "Supports Camera or JPG / PNG (Max 5MB)",
+    "takePhoto": "Camera",
+    "chooseFile": "Gallery",
+    "retake": "Retake / Remove",
+    "readyBadge": "Photo Ready",
+    "sampleBannerTitle": "Try Sample Dummy Documents",
+    "sampleBannerBadge": "Sample Dummy Data",
+    "sampleBannerDesc": "Testing or judging? Load synthetic dummy cards in 1 click to preview all 3 verdicts:",
+    "sampleRed": "Red Case: Name Mismatch + NPCI Unmapped",
+    "sampleAmber": "Amber Case: Initials vs Full Name",
+    "sampleGreen": "Green Case: Ready for DBT",
+    "sampleActiveNotice": "Using Sample Dummy Data preset — you can still inspect and edit every field on the next step.",
+    "checkBtn": "Extract & Verify Details",
+    "extracting": "Scanning documents securely...",
+    "errors": {
+      "bothRequired": "Please upload both Aadhaar Card and Bank Passbook photos to continue.",
+      "fileTooLarge": "File is too large ({{size}} MB). Maximum allowed size is 5 MB.",
+      "invalidType": "Please select a valid image file (JPG, PNG, or WEBP).",
+      "extractFailed": "Could not read documents clearly. Please check your connection or enter details manually."
+    },
+    "manualFallback": "Enter Details Manually Instead"
+  },
+  "fields": {
+    "title": "Verify Extracted Details",
+    "subtitle": "Review and correct any field if needed — camera glare or regional fonts can cause OCR typos, so your confirmation ensures accuracy.",
+    "aiBadge": "Extracted by AI — please verify",
+    "sampleBadge": "Sample Dummy Data — editable",
+    "manualBadge": "Please enter & verify",
+    "aadhaarCardTitle": "Aadhaar Details",
+    "bankCardTitle": "Bank Details",
+    "aadhaarName": "Full Name on Aadhaar",
+    "aadhaarNamePlaceholder": "e.g., Rahul Kumar Sharma",
+    "aadhaarDob": "Date of Birth on Aadhaar",
+    "aadhaarDobPlaceholder": "DD/MM/YYYY",
+    "bankName": "Account Holder Name (Passbook)",
+    "bankNamePlaceholder": "e.g., Rahul Kr Sharma",
+    "ifsc": "IFSC Code (11 characters)",
+    "ifscPlaceholder": "e.g., SBIN0001109",
+    "accountLast4": "Account Number (Last 4 digits or full)",
+    "accountLast4Placeholder": "e.g., 4821",
+    "bankDob": "Date of Birth on Bank Record (Optional)",
+    "bankDobPlaceholder": "DD/MM/YYYY (leave blank if not printed)",
+    "ifscChecking": "Verifying branch in live RBI IFSC directory...",
+    "ifscVerifiedLabel": "Verified RBI Branch",
+    "ifscNotFoundWarning": "Valid 11-char format, but this IFSC was not found in the live RBI directory. Double-check your passbook.",
+    "livePreview": {
+      "title": "Live Name Comparison Preview",
+      "empty": "Enter both Aadhaar and Passbook names to preview match quality.",
+      "exact": "Exact Name Match — Looks great for PFMS/DBT!",
+      "variant": "Variant or Initial Match — Likely Amber warning (may need verification)",
+      "mismatch": "Name Mismatch Detected — High risk of DBT rejection"
+    },
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Check carefully",
+      "low": "Low confidence — please edit"
+    },
+    "validation": {
+      "aadhaarNameRequired": "Please enter the name shown on your Aadhaar card.",
+      "bankNameRequired": "Please enter the account holder name shown on your passbook.",
+      "ifscRequired": "Please enter the 11-character IFSC code.",
+      "accountRequired": "Please enter at least the last 4 digits of your account number."
+    },
+    "continueBtn": "Looks Good — Next Step"
+  },
+  "declaration": {
+    "title": "4 Quick Banking Questions",
+    "subtitle": "These checks cannot be seen on paper — your answers help us catch hidden DBT failures.",
+    "yes": "Yes",
+    "no": "No",
+    "dontKnow": "I don't know",
+    "dontKnowHint": "Marked as warning (Amber) so you remember to verify with your bank",
+    "questions": {
+      "own_name": {
+        "question": "Is the bank account in your own name?",
+        "tooltip": "Scholarship DBT transfers require the bank account to belong to the student. Joint accounts or a parent's account frequently fail PFMS validation."
+      },
+      "active_12m": {
+        "question": "Has this account had any transaction in the last 12 months?",
+        "tooltip": "Bank accounts with no customer-initiated deposit or withdrawal for an extended period can become inactive or dormant, causing automatic DBT credit failure."
+      },
+      "aadhaar_seeded": {
+        "question": "Have you asked the bank to seed your Aadhaar to this account (NPCI mapping)?",
+        "tooltip": "Submitting Aadhaar for KYC is NOT the same as NPCI DBT seeding. Without NPCI mapping, UID-based scholarship disbursements fail with 'UID never enabled for DBT'."
+      },
+      "mobile_linked": {
+        "question": "Is your mobile number linked to your Aadhaar?",
+        "tooltip": "An active mobile number on Aadhaar is required for scholarship portal OTPs, Aadhaar e-KYC updates, and *99*99*1# USSD seeding checks."
+      }
+    },
+    "runCheckBtn": "Check My DBT Readiness"
+  },
+  "loading": {
+    "title": "Checking Your DBT Readiness",
+    "subtitle": "Analyzing name match, live RBI IFSC branch, and NPCI readiness...",
+    "steps": [
+      "Normalizing Aadhaar & Passbook names...",
+      "Verifying IFSC code & RBI branch directory...",
+      "Checking NPCI DBT readiness rules...",
+      "Preparing personalized fix steps..."
+    ],
+    "didYouKnow": "Verified DBT Fact",
+    "facts": [
+      "National Scholarship Portal (NSP) guidelines warn that mismatches between Aadhaar name and bank account name frequently cause PFMS payment rejections.",
+      "Using Aadhaar for bank account KYC is different from NPCI Aadhaar Seeding — only an account mapped in the NPCI DBT mapper receives Aadhaar-based scholarships.",
+      "Official State DBT notices highlight 'UID never enabled for DBT' and 'Account inactive/closed' among the top avoidable reasons approved scholarships fail to credit.",
+      "You can verify live Aadhaar-to-bank seeding anytime by dialing *99*99*1# from your Aadhaar-linked mobile or checking myaadhaar.uidai.gov.in."
+    ]
+  },
+  "result": {
+    "verdictTitles": {
+      "green": "Your scholarship payment is likely to succeed!",
+      "amber": "Some issues may cause problems",
+      "red": "Payment will likely fail — here's what to fix"
+    },
+    "verdictSubtitles": {
+      "green": "All document & readiness checks passed. Confirm live NPCI seeding once using the official UIDAI or USSD check below.",
+      "amber": "We spotted {{count}} warning(s) that could delay or block your DBT payment. Fix or verify these before applying.",
+      "red": "We found {{count}} critical issue(s) that commonly cause scholarship DBT rejection. Follow the fix steps below before submitting."
+    },
+    "statusLabels": {
+      "green": "DBT READY",
+      "amber": "NEEDS ATTENTION",
+      "red": "HIGH FAILURE RISK"
+    },
+    "scoreRingLabel": "Checks Passed",
+    "journey": {
+      "name": "Name Match",
+      "bank": "IFSC / Account",
+      "npci": "NPCI & Activity",
+      "payout": "Payout Ready"
+    },
+    "tokenDiff": {
+      "title": "Side-by-Side Name Token Comparison",
+      "similarity": "Match Score",
+      "aadhaarLabel": "Aadhaar Name",
+      "bankLabel": "Passbook Name",
+      "legendExact": "Matched",
+      "legendPartial": "Variant / Initial",
+      "legendUnmatched": "Unmatched"
+    },
+    "branchVerifiedTitle": "RBI Branch Verified",
+    "checksTitle": "Detailed Check Breakdown",
+    "passedCount": "{{passed}} of {{total}} checks passed",
+    "foundLabel": "Detected:",
+    "fixStepsLabel": "How to fix this:",
+    "listenBtn": "Listen to Explanation",
+    "stopAudioBtn": "Stop Audio",
+    "audioGenerating": "Playing explanation...",
+    "bankLetterBtn": "Generate Bank Letter",
+    "shareBtn": "Share Fix Steps",
+    "whatsappBtn": "WhatsApp Fix Steps",
+    "copiedToast": "Copied fix steps to clipboard!",
+    "editRecheckBtn": "Edit & Re-Check",
+    "checkAnotherBtn": "Check Another Student",
+    "honestScope": {
+      "title": "Honest Scope & Official Live Check",
+      "description": "DBT Ready checks your document consistency (name matching, live RBI IFSC branch lookup, account format, DOB) and self-declared account readiness. It does NOT directly query live NPCI Mapper or PFMS government servers.",
+      "ussdTip": "Official USSD Check: Dial *99*99*1# from your Aadhaar-linked mobile number to view your live NPCI-mapped bank.",
+      "uidaiLinkText": "Check Bank Seeding Status on myAadhaar (UIDAI)",
+      "nspLinkText": "Visit National Scholarship Portal (NSP)"
+    },
+    "checkNames": {
+      "name_match": "Aadhaar vs Bank Name Match",
+      "ifsc_check": "Bank IFSC & Branch Validation",
+      "ifsc_valid": "Bank IFSC & Branch Validation",
+      "account_number": "Account Number Format",
+      "dob_check": "Date of Birth Consistency",
+      "dob_consistency": "Date of Birth Consistency",
+      "own_name": "Account Ownership",
+      "active_12m": "Account Activity (Last 12 Months)",
+      "aadhaar_seeded": "Aadhaar Seeding & NPCI Mapping",
+      "mobile_linked": "Mobile Number Linked to Aadhaar"
+    },
+    "unknownNote": "You selected \"I don't know\". Please verify this directly with your bank branch or official UIDAI check before scholarship disbursement."
+  },
+  "letter": {
+    "modalTitle": "Formal Bank Request Letter",
+    "backToResult": "Back to Result",
+    "printBtn": "Print / Save PDF",
+    "copyBtn": "Copy Letter Text",
+    "copied": "Letter copied!",
+    "dateLabel": "Date",
+    "toLine": "To,",
+    "managerLine": "The Branch Manager,",
+    "subjectLabel": "Subject:",
+    "subjectText": "Request for correction of account details and Aadhaar NPCI seeding for DBT/Scholarship payment",
+    "salutation": "Respected Sir/Madam,",
+    "opening": "I am a student holding a savings bank account at your branch with the following details:",
+    "aadhaarNameLabel": "Name as per Aadhaar",
+    "bankNameLabel": "Name in Bank Passbook",
+    "accountLabel": "Account Number (ending in)",
+    "ifscLabel": "IFSC Code",
+    "purposePara": "I am applying for a government scholarship disbursed through Direct Benefit Transfer (DBT). During a pre-verification check, the following items were flagged that could cause my scholarship payment to fail:",
+    "greenNote": "I kindly request you to verify that my Aadhaar number is seeded and mapped in the NPCI DBT mapper for this account, and confirm my account is active for receiving DBT credits.",
+    "closingPara": "I have attached copies of my Aadhaar card and bank passbook for verification. Kindly update my bank records at the earliest so that my scholarship funds are credited without interruption.",
+    "enclosuresTitle": "Enclosures Checklist (Carry Originals for Verification):",
+    "enclosures": [
+      "Self-attested Aadhaar Card copy",
+      "Bank Passbook first-page copy",
+      "Signed NPCI Aadhaar Seeding / DBT Consent Form (available at branch)"
+    ],
+    "thankYou": "Thanking you,",
+    "yoursFaithfully": "Yours faithfully,",
+    "signatureLine": "Signature of Account Holder",
+    "contactLine": "Mobile Number: ______________________"
+  },
+  "batch": {
+    "badge": "College Scholarship Office Preview",
+    "title": "Batch CSV Pre-Check",
+    "subtitle": "Upload or paste a student roster CSV (no Aadhaar numbers — only names, IFSC, and last 4 account digits) to spot likely DBT rejections before portal submission.",
+    "privacyWarning": "Privacy rule: Never include 12-digit Aadhaar numbers in CSV uploads. Use Student ID, Aadhaar Name, Bank Name, IFSC, and last 4 digits.",
+    "uploadCsv": "Upload CSV File",
+    "loadSampleBtn": "Load Sample College Batch (Dummy Data)",
+    "runBatchBtn": "Run Batch Pre-Check",
+    "running": "Checking student rows...",
+    "downloadFlaggedBtn": "Download Flagged Students (CSV)",
+    "csvPlaceholder": "student_id,aadhaar_name,bank_name,ifsc,account_no_last4\nSTU001,PRIYA SHARMA,PRIYA SHARMA,SBIN0001109,7842",
+    "summaryTotal": "Total Checked",
+    "summaryGreen": "DBT Ready",
+    "summaryAmber": "Needs Review",
+    "summaryRed": "Likely Rejection",
+    "filterAll": "All",
+    "colId": "Student ID",
+    "colAadhaar": "Aadhaar Name",
+    "colBank": "Bank Name",
+    "colIfsc": "IFSC",
+    "colStatus": "Status",
+    "colIssues": "Detected Issues"
+  },
+  "footer": {
+    "hackathon": "Built for Campus to Cloud Hackathon, Techfest 2026-27",
+    "poweredBy": "Powered by AWS",
+    "privacy": "We never store your documents",
+    "inspectArch": "Inspect Architecture & Privacy"
+  },
+  "errors": {
+    "network": "Unable to reach the DBT Ready server. Please check if the backend is running or try again.",
+    "timeout": "The request took too long. Please try again with a clearer, smaller photo.",
+    "generic": "Something went wrong. Please try again."
+  }
+}

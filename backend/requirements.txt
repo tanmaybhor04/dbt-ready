@@ -1,0 +1,7 @@
+# AWS Lambda Python 3.12 runtime already includes boto3/botocore, and all
+# Lambda handlers (extract/, verdict/, matching/) use pure Python stdlib only.
+# Keeping this file free of compiled native wheels ensures `sam build` succeeds
+# cleanly on Windows without Docker.
+#
+# For local FastAPI development and running tests, install:
+#     pip install -r requirements-dev.txt
