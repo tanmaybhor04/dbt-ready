@@ -232,7 +232,7 @@ cd frontend && npm run build
 | *Tanmay Santosh Bhor* | Architecture, Backend & Cloud Deploy | `@tanmaybhor04` | Verified |
 | *Soham Nitin Kolekar* | Frontend & Bilingual UX | `@alias-2` | Verified |
 | *Jay Laxman Patil* | Research, Testing & Demo | `@alias-3` | Verified |
-| *Ishwar Singh Chouhan* | Research, Testing & Demo | `@alias-3` | Verified |
+| *Ishwar Singh Chouhan* | Research, Testing & Demo | `@ishwar31` | Verified |
 
 *(See [`docs/SUBMISSION_CHECKLIST.md`](./docs/SUBMISSION_CHECKLIST.md) for Techfest Round 1 rules and [`docs/DEMO_VIDEO_SCRIPT.md`](./docs/DEMO_VIDEO_SCRIPT.md) for the 3-minute demo outline.)*
 
