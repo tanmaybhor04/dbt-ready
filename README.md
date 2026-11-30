@@ -235,7 +235,3 @@ cd frontend && npm run build
 | *Ishwar Singh Chouhan* | Research, Testing & Demo | `@ishwar31` | Verified |
 
 ---
-
-## 📄 License
-
-MIT — See project source for full details.
