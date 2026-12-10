@@ -134,18 +134,22 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_M
 }
 
 /**
- * Call POST /api/extract with Aadhaar and Bank Passbook images.
+ * Call POST /api/extract with Aadhaar, Bank Passbook, and optional Income/Supporting images.
  */
 export async function extractDocuments(
   aadhaarImage,
   bankImage,
   language = 'en',
-  samplePreset = ''
+  samplePreset = '',
+  extraDocs = {}
 ) {
-  const [aadhaarBase64, bankBase64] = await Promise.all([
-    fileToBase64(aadhaarImage),
-    fileToBase64(bankImage),
-  ]);
+  const [aadhaarBase64, bankBase64, incomeBase64, supportingBase64] =
+    await Promise.all([
+      fileToBase64(aadhaarImage),
+      fileToBase64(bankImage),
+      fileToBase64(extraDocs?.incomeImage),
+      fileToBase64(extraDocs?.supportingImage),
+    ]);
 
   const body = {
     language,
@@ -154,6 +158,14 @@ export async function extractDocuments(
   };
   if (samplePreset) {
     body.sample_preset = samplePreset;
+  }
+  if (extraDocs?.enabled || incomeBase64 || supportingBase64) {
+    body.include_extra_docs = true;
+    if (incomeBase64) body.income_image = incomeBase64;
+    if (supportingBase64) body.supporting_image = supportingBase64;
+    if (extraDocs?.supportingDocType) {
+      body.supporting_doc_type = extraDocs.supportingDocType;
+    }
   }
 
   const data = await fetchWithTimeout(`${API_BASE}/extract`, {
@@ -174,12 +186,17 @@ export async function extractDocuments(
       account_no_last4: data?.bank?.account_no_last4 || '',
       dob: data?.bank?.dob || '',
     },
+    income: data?.income || null,
+    supporting: data?.supporting || null,
     confidence: {
       aadhaar_name: confidence.aadhaar_name ?? confidence.name ?? 'medium',
       aadhaar_dob: confidence.aadhaar_dob ?? confidence.dob ?? 'medium',
       bank_name: confidence.bank_name ?? 'medium',
       ifsc: confidence.ifsc ?? 'medium',
       account_no_last4: confidence.account_no_last4 ?? confidence.account ?? 'medium',
+      income_name: confidence.income_name ?? 'medium',
+      income_date: confidence.income_date ?? 'medium',
+      supporting_name: confidence.supporting_name ?? 'medium',
     },
   };
 }
@@ -261,6 +278,23 @@ export async function getVerdict(
     ...(options?.skipStats ? { skip_stats: true } : {}),
   };
 
+  const extraDocs = fields?.extraDocs;
+  if (
+    extraDocs?.enabled ||
+    extraDocs?.incomeName ||
+    extraDocs?.incomeIssueDate ||
+    extraDocs?.supportingName
+  ) {
+    payload.extra_docs = {
+      enabled: Boolean(extraDocs?.enabled),
+      income_name: (extraDocs?.incomeName || '').trim(),
+      income_issue_date: (extraDocs?.incomeIssueDate || '').trim(),
+      annual_income: (extraDocs?.annualIncome || '').trim(),
+      supporting_name: (extraDocs?.supportingName || '').trim(),
+      supporting_doc_type: (extraDocs?.supportingDocType || 'caste').trim(),
+    };
+  }
+
   const data = await fetchWithTimeout(`${API_BASE}/verdict`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -308,6 +342,11 @@ export async function getVerdict(
     overall,
     checks,
     ifsc_details: data?.ifsc_details || null,
+    verified_docs: data?.verified_docs || {
+      aadhaar_bank: overall,
+      income: 'unchecked',
+      supporting: 'unchecked',
+    },
     explanation: data?.explanation || {
       lang: language,
       text: '',
@@ -461,4 +500,88 @@ export async function runBatchCheck({ rows, csvText, language = 'en' }) {
  */
 export async function checkHealth() {
   return fetchWithTimeout(`${API_BASE}/health`, { method: 'GET' }, 5000);
+}
+
+/**
+ * Search & filter curated government scholarships via POST /api/scholarships.
+ * Falls back cleanly to a local filtered catalog if endpoint is unreachable.
+ */
+export async function searchScholarships(filters = {}, fallbackCatalog = []) {
+  try {
+    return await fetchWithTimeout(
+      `${API_BASE}/scholarships`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(filters),
+      },
+      7000
+    );
+  } catch {
+    const q = String(filters.query || '').trim().toLowerCase();
+    const cat = String(filters.category || 'all').toLowerCase();
+    const edu = String(filters.education || 'all').toLowerCase();
+    const gender = String(filters.gender || 'all').toLowerCase();
+    const state = String(filters.state || 'all').toLowerCase();
+    const incNum = Number(String(filters.annual_income || '').replace(/[^\d]/g, '')) || 0;
+    const dbtStatus = String(filters.dbt_status || 'unchecked').toLowerCase();
+    const verifiedDocs = filters.verified_docs || {};
+
+    const schemes = fallbackCatalog
+      .filter((s) => {
+        if (cat !== 'all' && !s.categories.some((c) => c.toLowerCase() === cat)) {
+          return false;
+        }
+        if (edu !== 'all' && !s.education_levels.includes(edu)) {
+          return false;
+        }
+        if (gender === 'male' && s.gender === 'female') {
+          return false;
+        }
+        if (
+          state !== 'all' &&
+          !s.states.some((st) => st.toLowerCase() === 'all india' || st.toLowerCase() === state)
+        ) {
+          return false;
+        }
+        if (incNum > 0 && incNum > s.max_income_inr) {
+          return false;
+        }
+        if (q) {
+          const hay = `${s.name_en} ${s.name_hi} ${s.provider_en} ${s.eligibility_en} ${s.portal_name} ${s.tags.join(' ')}`.toLowerCase();
+          if (!q.split(/\s+/).every((term) => hay.includes(term))) return false;
+        }
+        return true;
+      })
+      .map((s) => {
+        const doc_statuses = {};
+        s.required_docs.forEach((docKey) => {
+          if (docKey === 'aadhaar_bank') {
+            doc_statuses[docKey] =
+              dbtStatus === 'green'
+                ? 'verified'
+                : dbtStatus === 'amber' || dbtStatus === 'red'
+                ? 'warning'
+                : 'pending';
+          } else {
+            const st = String(verifiedDocs[docKey] || '').toLowerCase();
+            doc_statuses[docKey] =
+              st === 'green'
+                ? 'verified'
+                : st === 'amber' || st === 'red'
+                ? 'warning'
+                : 'pending';
+          }
+        });
+        return { ...s, doc_statuses };
+      });
+
+    return {
+      total_catalog: fallbackCatalog.length,
+      matched_count: schemes.length,
+      dbt_status: dbtStatus,
+      schemes,
+      offline_fallback: true,
+    };
+  }
 }

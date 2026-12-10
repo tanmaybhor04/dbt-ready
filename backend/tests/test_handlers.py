@@ -502,3 +502,128 @@ class TestAWSModeMocked:
         assert res["explanation"]["text"] == "All checks passed via Nova fallback."
         assert "The Branch Manager" in res["bank_letter"]
 
+
+class TestMultiDocAndScholarshipSearch:
+    """Verify Income/Supporting certificate parsing, verdict rules, and Scholarship search."""
+
+    def test_parse_income_and_supporting_lines_strip_uids(self):
+        from extract.handler import parse_income_lines, parse_supporting_doc_lines
+
+        inc_lines = [
+            ("INCOME CERTIFICATE", 99.0),
+            ("Certificate No: INC/MH/2026/88412", 98.1),
+            ("Name: PRIYA SHARMA", 98.5),
+            ("Annual Income: Rs. 1,80,000", 97.6),
+            ("Issue Date: 15/06/2026", 98.9),
+            ("Aadhaar: 1234 5678 9012", 99.0),
+        ]
+        inc = parse_income_lines(inc_lines)
+        assert inc["student_name"] == "PRIYA SHARMA"
+        assert inc["annual_income"] == "180000"
+        assert inc["issue_date"] == "15/06/2026"
+        assert inc["certificate_no"] == "INC/MH/2026/88412"
+
+        supp_lines = [
+            ("BONAFIDE CERTIFICATE", 98.5),
+            ("Name: R. KUMAR", 97.4),
+            ("Category: OBC Non-Creamy Layer", 96.8),
+            ("UID: 9876-5432-1098", 99.0),
+        ]
+        supp = parse_supporting_doc_lines(supp_lines, doc_type="caste")
+        assert supp["doc_type"] == "caste"
+        assert supp["student_name"] == "R. KUMAR"
+        assert "OBC" in supp["institution_or_category"]
+
+    def test_validate_income_certificate_date_rules(self):
+        from datetime import datetime
+        from matching.validators import validate_income_certificate_date
+
+        ref = datetime(2026, 12, 10)
+        assert validate_income_certificate_date("15/06/2026", reference_date=ref)["status"] == "green"
+        assert validate_income_certificate_date("05/01/2026", reference_date=ref)["status"] == "amber"
+        expired = validate_income_certificate_date("05/03/2024", reference_date=ref)
+        assert expired["status"] == "red"
+        assert expired["expired"] is True
+        assert validate_income_certificate_date("15/01/2027", reference_date=ref)["status"] == "red"
+        assert validate_income_certificate_date("", reference_date=ref)["status"] == "amber"
+
+    def test_verdict_with_extra_docs(self):
+        res_ok = process_verdict({
+            "aadhaar_name": "PRIYA SHARMA",
+            "bank_name": "PRIYA SHARMA",
+            "aadhaar_dob": "14/05/2003",
+            "ifsc": "SBIN0001234",
+            "account_no_last4": "7842",
+            "self_declared": {
+                "own_name": True,
+                "active_12m": True,
+                "aadhaar_seeded": True,
+                "mobile_linked": True,
+            },
+            "extra_docs": {
+                "enabled": True,
+                "income_name": "PRIYA SHARMA",
+                "income_issue_date": "15/06/2026",
+                "annual_income": "180000",
+                "supporting_name": "PRIYA SHARMA",
+                "supporting_doc_type": "bonafide",
+            },
+            "skip_stats": True,
+        })
+        assert res_ok["overall"] == "green"
+        assert res_ok["verified_docs"]["income"] == "green"
+        assert res_ok["verified_docs"]["supporting"] == "green"
+        assert res_ok["stats"]["total_checks"] == 11
+
+        res_bad = process_verdict({
+            "aadhaar_name": "ANITA KUMARI DEVI",
+            "bank_name": "ANITA KUMARI DEVI",
+            "ifsc": "SBIN0001234",
+            "account_no_last4": "7842",
+            "extra_docs": {
+                "enabled": True,
+                "income_name": "ANITA KUMARI",
+                "income_issue_date": "05/03/2024",
+                "annual_income": "210000",
+                "supporting_name": "RAMESH VERMA",
+                "supporting_doc_type": "caste",
+            },
+            "skip_stats": True,
+        })
+        assert res_bad["overall"] == "red"
+        assert res_bad["verified_docs"]["income"] == "red"
+        assert res_bad["verified_docs"]["supporting"] == "red"
+
+    def test_scholarships_search_and_apigw_route(self):
+        from matching.scholarships import search_scholarships
+
+        all_res = search_scholarships({})
+        assert all_res["matched_count"] >= 10
+
+        girls_ug = search_scholarships({
+            "query": "pragati",
+            "education": "ug",
+            "annual_income": "400000",
+            "dbt_status": "green",
+            "verified_docs": {"income": "green"},
+        })
+        assert girls_ug["matched_count"] == 1
+        scheme = girls_ug["schemes"][0]
+        assert scheme["id"] == "aicte-pragati"
+        assert scheme["doc_statuses"]["aadhaar_bank"] == "verified"
+        assert scheme["doc_statuses"]["income"] == "verified"
+
+        sc_filtered = search_scholarships({"category": "SC", "annual_income": "200000"})
+        assert all("SC" in s["categories"] for s in sc_filtered["schemes"])
+
+        apigw_event = {
+            "rawPath": "/api/scholarships",
+            "requestContext": {"http": {"method": "POST", "path": "/api/scholarships"}},
+            "body": json.dumps({"state": "Maharashtra", "category": "OBC"}),
+        }
+        apigw_res = verdict_lambda(apigw_event, None)
+        assert apigw_res["statusCode"] == 200
+        body = json.loads(apigw_res["body"])
+        assert body["matched_count"] >= 1
+
+

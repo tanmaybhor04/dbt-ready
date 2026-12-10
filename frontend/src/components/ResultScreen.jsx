@@ -15,6 +15,8 @@ import {
   FiEdit2,
   FiMapPin,
   FiMessageCircle,
+  FiAward,
+  FiArrowRight,
 } from 'react-icons/fi';
 import { CarvedArchDivider } from './HeritageArt';
 
@@ -367,6 +369,7 @@ export default function ResultScreen({
   statsCount,
   onOpenBankLetter,
   onEditFields,
+  onExploreScholarships,
   onRestart,
   t,
 }) {
@@ -750,6 +753,53 @@ export default function ResultScreen({
           })}
         </div>
       </div>
+
+      {/* Post-Verification Eligible Scholarships CTA */}
+      {onExploreScholarships && (
+        <div
+          className={`rounded-3xl border-2 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_12px_26px_-10px_rgba(30,27,75,0.22)] ${
+            overall === 'green'
+              ? 'bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 border-emerald-300'
+              : 'glass-heritage-card border-amber-300/80'
+          }`}
+        >
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-md ${
+                overall === 'green'
+                  ? 'bg-gradient-to-br from-emerald-500 to-emerald-700 text-white'
+                  : 'bg-gradient-to-br from-indigo-700 to-indigo-950 text-amber-200 border border-amber-300/50'
+              }`}
+            >
+              <FiAward className="w-6 h-6" />
+            </div>
+            <div>
+              <h4 className="font-display font-extrabold text-indigo-950 text-base sm:text-lg">
+                {overall === 'green'
+                  ? t('result.scholarshipsCtaGreenTitle')
+                  : t('result.scholarshipsCtaWarnTitle')}
+              </h4>
+              <p className="text-xs sm:text-sm text-slate-700 mt-0.5 leading-relaxed">
+                {overall === 'green'
+                  ? t('result.scholarshipsCtaGreenDesc')
+                  : t('result.scholarshipsCtaWarnDesc')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              stopPlayback();
+              onExploreScholarships();
+            }}
+            className="btn-3d-emerald w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[48px] rounded-xl font-extrabold text-sm shrink-0"
+          >
+            <span>{t('result.scholarshipsCtaBtn')}</span>
+            <FiArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Honest Scope & Official Check Box */}
       <div className="glass-heritage-card carved-corner-frame rounded-3xl border-2 border-amber-300/80 p-5 space-y-3">

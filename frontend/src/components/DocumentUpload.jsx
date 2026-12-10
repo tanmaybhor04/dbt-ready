@@ -12,6 +12,9 @@ import {
   FiBookOpen,
   FiZap,
   FiEdit3,
+  FiPlusCircle,
+  FiFileText,
+  FiAward,
 } from 'react-icons/fi';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -29,6 +32,13 @@ const SAMPLE_PRESETS = [
     ifsc: 'PUNB0123400',
     accountLast4: '9013',
     bankBranch: 'Punjab National Bank - Sample Branch',
+    incomeName: 'ANITA KUMARI',
+    annualIncome: '210000',
+    incomeIssueDate: '05/03/2024',
+    certificateNo: 'INC/UP/2024/11902',
+    supportingDocType: 'domicile',
+    supportingName: 'ANITA SURESH',
+    supportingMeta: 'Domicile Certificate • Uttar Pradesh',
     selfDeclared: {
       own_name: 'yes',
       active_12m: 'yes',
@@ -48,6 +58,13 @@ const SAMPLE_PRESETS = [
     ifsc: 'HDFC0002345',
     accountLast4: '4521',
     bankBranch: 'HDFC Bank - Sample Branch',
+    incomeName: 'RAHUL KUMAR',
+    annualIncome: '240000',
+    incomeIssueDate: '10/01/2026',
+    certificateNo: 'INC/BR/2026/44109',
+    supportingDocType: 'caste',
+    supportingName: 'R. KUMAR',
+    supportingMeta: 'Category: OBC Non-Creamy Layer',
     selfDeclared: {
       own_name: 'yes',
       active_12m: 'yes',
@@ -67,6 +84,13 @@ const SAMPLE_PRESETS = [
     ifsc: 'SBIN0001109',
     accountLast4: '7842',
     bankBranch: 'State Bank of India - IIT Powai, Mumbai',
+    incomeName: 'PRIYA SHARMA',
+    annualIncome: '180000',
+    incomeIssueDate: '15/06/2026',
+    certificateNo: 'INC/MH/2026/88412',
+    supportingDocType: 'bonafide',
+    supportingName: 'PRIYA SHARMA',
+    supportingMeta: 'College Bonafide • B.Tech Year 2',
     selfDeclared: {
       own_name: 'yes',
       active_12m: 'yes',
@@ -133,7 +157,7 @@ function renderDummyDocumentDataUrl(type, preset) {
     ctx.fillStyle = '#92400e';
     ctx.font = 'bold 19px monospace';
     ctx.fillText('XXXX XXXX 0000 (MASKED)', 202, 295);
-  } else {
+  } else if (type === 'bank') {
     ctx.fillStyle = '#312e81';
     ctx.fillRect(14, 14, 612, 68);
     ctx.fillStyle = '#ffffff';
@@ -155,6 +179,38 @@ function renderDummyDocumentDataUrl(type, preset) {
     ctx.fillStyle = '#1e1b4b';
     ctx.font = 'bold 20px monospace';
     ctx.fillText('A/C No: XXXXXX' + preset.accountLast4, 36, 278);
+  } else if (type === 'income') {
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(14, 14, 612, 64);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px Inter, sans-serif';
+    ctx.fillText('SAMPLE INCOME CERTIFICATE', 32, 52);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '15px monospace';
+    ctx.fillText('Certificate No: ' + (preset.certificateNo || 'INC/2026/001'), 36, 118);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px Inter, sans-serif';
+    ctx.fillText('Name: ' + (preset.incomeName || preset.aadhaarName), 36, 170);
+    ctx.fillText('Annual Income: Rs. ' + (preset.annualIncome || '180000'), 36, 222);
+
+    ctx.fillStyle = '#1e1b4b';
+    ctx.font = 'bold 19px monospace';
+    ctx.fillText('Issue Date: ' + (preset.incomeIssueDate || '15/06/2026'), 36, 274);
+  } else if (type === 'supporting') {
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(14, 14, 612, 64);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 20px Inter, sans-serif';
+    ctx.fillText('SAMPLE SUPPORTING CERTIFICATE', 32, 52);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px Inter, sans-serif';
+    ctx.fillText('Name: ' + (preset.supportingName || preset.aadhaarName), 36, 158);
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 17px Inter, sans-serif';
+    ctx.fillText(preset.supportingMeta || 'Verified Caste / Bonafide Record', 36, 218);
   }
 
   ctx.fillStyle = 'rgba(49, 46, 129, 0.12)';
@@ -370,9 +426,17 @@ function UploadCard({
 export default function DocumentUpload({
   aadhaarDoc,
   bankDoc,
+  incomeDoc,
+  supportingDoc,
+  includeExtraDocs,
+  supportingDocType,
   activePresetId,
   onAadhaarChange,
   onBankChange,
+  onIncomeChange,
+  onSupportingChange,
+  onToggleExtraDocs,
+  onSupportingDocTypeChange,
   onSelectPreset,
   onClearPreset,
   onExtract,
@@ -382,7 +446,13 @@ export default function DocumentUpload({
   apiError,
   t,
 }) {
-  const [localError, setLocalError] = useState({ aadhaar: '', bank: '', form: '' });
+  const [localError, setLocalError] = useState({
+    aadhaar: '',
+    bank: '',
+    income: '',
+    supporting: '',
+    form: '',
+  });
 
   const validateAndLoadFile = (which, file) => {
     setLocalError((prev) => ({ ...prev, [which]: '', form: '' }));
@@ -405,20 +475,37 @@ export default function DocumentUpload({
     }
 
     const previewUrl = URL.createObjectURL(file);
-    onClearPreset();
     if (which === 'aadhaar') {
+      onClearPreset();
       onAadhaarChange({ file, previewUrl, isSample: false });
-    } else {
+    } else if (which === 'bank') {
+      onClearPreset();
       onBankChange({ file, previewUrl, isSample: false });
+    } else if (which === 'income') {
+      onIncomeChange?.({ file, previewUrl, isSample: false });
+    } else if (which === 'supporting') {
+      onSupportingChange?.({ file, previewUrl, isSample: false });
     }
   };
 
   const handleLoadSamplePreset = (preset) => {
-    setLocalError({ aadhaar: '', bank: '', form: '' });
+    setLocalError({ aadhaar: '', bank: '', income: '', supporting: '', form: '' });
     const aadhaarPreview = renderDummyDocumentDataUrl('aadhaar', preset);
     const bankPreview = renderDummyDocumentDataUrl('bank', preset);
+    const incomePreview = renderDummyDocumentDataUrl('income', preset);
+    const supportingPreview = renderDummyDocumentDataUrl('supporting', preset);
+
     onAadhaarChange({ file: aadhaarPreview, previewUrl: aadhaarPreview, isSample: true });
     onBankChange({ file: bankPreview, previewUrl: bankPreview, isSample: true });
+    onIncomeChange?.({ file: incomePreview, previewUrl: incomePreview, isSample: true });
+    onSupportingChange?.({
+      file: supportingPreview,
+      previewUrl: supportingPreview,
+      isSample: true,
+    });
+    if (preset.supportingDocType) {
+      onSupportingDocTypeChange?.(preset.supportingDocType);
+    }
     onSelectPreset(preset);
   };
 
@@ -430,7 +517,7 @@ export default function DocumentUpload({
       }));
       return;
     }
-    setLocalError({ aadhaar: '', bank: '', form: '' });
+    setLocalError({ aadhaar: '', bank: '', income: '', supporting: '', form: '' });
     onExtract();
   };
 
@@ -515,6 +602,101 @@ export default function DocumentUpload({
           errorText={localError.bank}
           t={t}
         />
+      </div>
+
+      {/* Optional Multi-Document Verification Toggle (Income + Caste / EWS / Domicile / Bonafide) */}
+      <div className="glass-heritage-card rounded-3xl p-4 sm:p-5 border-2 border-indigo-200/80 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-950 text-amber-200 border border-amber-300/40 text-[11px] font-bold">
+                {t('upload.extraDocsBadge')}
+              </span>
+              <h3 className="font-extrabold text-indigo-950 text-sm sm:text-base">
+                {t('upload.extraDocsToggleTitle')}
+              </h3>
+            </div>
+            <p className="text-xs text-slate-600">{t('upload.extraDocsToggleSub')}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onToggleExtraDocs?.(!includeExtraDocs)}
+            className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold shrink-0 transition-all border ${
+              includeExtraDocs
+                ? 'bg-emerald-600 text-white border-emerald-400 shadow-[0_3px_0_#065f46]'
+                : 'bg-white text-indigo-950 border-amber-300 hover:bg-amber-50 shadow-[0_3px_0_#fde68a]'
+            }`}
+          >
+            {includeExtraDocs ? (
+              <>
+                <FiCheckCircle className="w-4 h-4" />
+                <span>{t('upload.extraDocsBtnActive')}</span>
+              </>
+            ) : (
+              <>
+                <FiPlusCircle className="w-4 h-4 text-indigo-700" />
+                <span>{t('upload.extraDocsBtnAdd')}</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {includeExtraDocs && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden space-y-4 pt-2 border-t border-amber-200/70"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-extrabold text-indigo-950">
+                  {t('upload.supportingTypeLabel')}:
+                </span>
+                {['caste', 'ews', 'domicile', 'bonafide'].map((typeKey) => (
+                  <button
+                    key={typeKey}
+                    type="button"
+                    onClick={() => onSupportingDocTypeChange?.(typeKey)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                      supportingDocType === typeKey
+                        ? 'bg-indigo-950 text-amber-200 border-amber-300/60'
+                        : 'bg-white text-indigo-950 border-amber-200 hover:bg-amber-50'
+                    }`}
+                  >
+                    {t(`upload.supportingTypes.${typeKey}`)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <UploadCard
+                  title={t('upload.incomeTitle')}
+                  hint={t('upload.incomeHint')}
+                  icon={FiFileText}
+                  docState={incomeDoc}
+                  isScanning={isExtracting}
+                  onFileSelected={(f) => validateAndLoadFile('income', f)}
+                  onRemove={() => onIncomeChange?.(null)}
+                  errorText={localError.income}
+                  t={t}
+                />
+                <UploadCard
+                  title={t('upload.supportingTitle')}
+                  hint={t('upload.supportingHint')}
+                  icon={FiAward}
+                  docState={supportingDoc}
+                  isScanning={isExtracting}
+                  onFileSelected={(f) => validateAndLoadFile('supporting', f)}
+                  onRemove={() => onSupportingChange?.(null)}
+                  errorText={localError.supporting}
+                  t={t}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {(localError.form || apiError) && (

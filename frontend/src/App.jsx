@@ -16,6 +16,7 @@ import LoadingScreen from './components/LoadingScreen';
 import ResultScreen from './components/ResultScreen';
 import BankLetter from './components/BankLetter';
 import BatchCheck from './components/BatchCheck';
+import ScholarshipFinder from './components/ScholarshipFinder';
 import { extractDocuments, getStats, getVerdict } from './utils/api';
 
 const STEPS = {
@@ -39,6 +40,15 @@ const PROGRESS_ORDER = [
   STEPS.RESULT,
 ];
 
+const INITIAL_EXTRA_DOCS = {
+  enabled: false,
+  incomeName: '',
+  incomeIssueDate: '',
+  annualIncome: '',
+  supportingDocType: 'caste',
+  supportingName: '',
+};
+
 const INITIAL_FIELDS = {
   aadhaarName: '',
   aadhaarDob: '',
@@ -46,6 +56,7 @@ const INITIAL_FIELDS = {
   ifsc: '',
   accountLast4: '',
   bankDob: '',
+  extraDocs: INITIAL_EXTRA_DOCS,
 };
 
 const INITIAL_DECLARATIONS = {
@@ -64,6 +75,10 @@ export default function App() {
 
   const [aadhaarDoc, setAadhaarDoc] = useState(null);
   const [bankDoc, setBankDoc] = useState(null);
+  const [incomeDoc, setIncomeDoc] = useState(null);
+  const [supportingDoc, setSupportingDoc] = useState(null);
+  const [includeExtraDocs, setIncludeExtraDocs] = useState(false);
+  const [supportingDocType, setSupportingDocType] = useState('caste');
   const [activePreset, setActivePreset] = useState(null);
 
   const [fields, setFields] = useState(INITIAL_FIELDS);
@@ -164,7 +179,13 @@ export default function App() {
         aadhaarDoc?.file,
         bankDoc?.file,
         language,
-        activePreset?.id || ''
+        activePreset?.id || '',
+        {
+          enabled: includeExtraDocs,
+          incomeImage: includeExtraDocs ? incomeDoc?.file : null,
+          supportingImage: includeExtraDocs ? supportingDoc?.file : null,
+          supportingDocType,
+        }
       );
 
       setFields({
@@ -189,6 +210,26 @@ export default function App() {
             ? activePreset.accountLast4
             : extracted.bank?.account_no_last4 || activePreset?.accountLast4 || '',
         bankDob: extracted.bank?.dob || '',
+        extraDocs: {
+          enabled: includeExtraDocs,
+          incomeName:
+            extracted.income?.student_name ||
+            (includeExtraDocs ? activePreset?.incomeName || '' : ''),
+          incomeIssueDate:
+            extracted.income?.issue_date ||
+            (includeExtraDocs ? activePreset?.incomeIssueDate || '' : ''),
+          annualIncome:
+            extracted.income?.annual_income ||
+            (includeExtraDocs ? activePreset?.annualIncome || '' : ''),
+          supportingDocType:
+            extracted.supporting?.doc_type ||
+            supportingDocType ||
+            activePreset?.supportingDocType ||
+            'caste',
+          supportingName:
+            extracted.supporting?.student_name ||
+            (includeExtraDocs ? activePreset?.supportingName || '' : ''),
+        },
       });
       setConfidence(extracted.confidence || {});
       setSourceMode(activePreset ? 'sample' : 'ai');
@@ -202,6 +243,15 @@ export default function App() {
           ifsc: activePreset.ifsc,
           accountLast4: activePreset.accountLast4,
           bankDob: '',
+          extraDocs: {
+            enabled: includeExtraDocs,
+            incomeName: includeExtraDocs ? activePreset.incomeName || '' : '',
+            incomeIssueDate: includeExtraDocs ? activePreset.incomeIssueDate || '' : '',
+            annualIncome: includeExtraDocs ? activePreset.annualIncome || '' : '',
+            supportingDocType:
+              activePreset.supportingDocType || supportingDocType || 'caste',
+            supportingName: includeExtraDocs ? activePreset.supportingName || '' : '',
+          },
         });
         setConfidence({
           aadhaar_name: 98,
@@ -209,6 +259,9 @@ export default function App() {
           bank_name: 96,
           ifsc: 99,
           account_no_last4: 98,
+          income_name: 97,
+          income_date: 96,
+          supporting_name: 95,
         });
         setSourceMode('sample');
         goTo(STEPS.EDITABLE_FIELDS, 1);
@@ -262,6 +315,10 @@ export default function App() {
   const handleRestart = () => {
     setAadhaarDoc(null);
     setBankDoc(null);
+    setIncomeDoc(null);
+    setSupportingDoc(null);
+    setIncludeExtraDocs(false);
+    setSupportingDocType('caste');
     setActivePreset(null);
     setFields(INITIAL_FIELDS);
     setConfidence({});
@@ -326,6 +383,17 @@ export default function App() {
       <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-4 py-6 sm:py-8">
         {mode === 'batch' ? (
           <BatchCheck language={language} t={t} />
+        ) : mode === 'scholarships' ? (
+          <ScholarshipFinder
+            language={language}
+            verdict={verdict}
+            fields={fields}
+            onRunDbtCheck={() => {
+              setMode('student');
+              goTo(STEPS.DOCUMENT_UPLOAD, 1);
+            }}
+            t={t}
+          />
         ) : (
           <div className="space-y-6">
             {/* 3D Carved Stepped Pillar Progress Bar */}
@@ -422,9 +490,17 @@ export default function App() {
                   <DocumentUpload
                     aadhaarDoc={aadhaarDoc}
                     bankDoc={bankDoc}
+                    incomeDoc={incomeDoc}
+                    supportingDoc={supportingDoc}
+                    includeExtraDocs={includeExtraDocs}
+                    supportingDocType={supportingDocType}
                     activePresetId={activePreset?.id || null}
                     onAadhaarChange={setAadhaarDoc}
                     onBankChange={setBankDoc}
+                    onIncomeChange={setIncomeDoc}
+                    onSupportingChange={setSupportingDoc}
+                    onToggleExtraDocs={setIncludeExtraDocs}
+                    onSupportingDocTypeChange={setSupportingDocType}
                     onSelectPreset={handleSelectPreset}
                     onClearPreset={handleClearPreset}
                     onExtract={handleExtract}
@@ -471,6 +547,10 @@ export default function App() {
                     statsCount={statsCount}
                     onOpenBankLetter={() => goTo(STEPS.BANK_LETTER, 1)}
                     onEditFields={() => goTo(STEPS.EDITABLE_FIELDS, -1)}
+                    onExploreScholarships={() => {
+                      setMode('scholarships');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                     onRestart={handleRestart}
                     t={t}
                   />

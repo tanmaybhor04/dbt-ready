@@ -10,6 +10,8 @@ import {
   FiCheckCircle,
   FiCpu,
   FiMapPin,
+  FiFileText,
+  FiPlusCircle,
 } from 'react-icons/fi';
 import {
   getBankNameFromIfsc,
@@ -178,6 +180,25 @@ export default function EditableFields({
   const updateField = (key, val) => {
     setErrors((prev) => ({ ...prev, [key]: '' }));
     onChange({ ...fields, [key]: val });
+  };
+
+  const extraDocs = fields.extraDocs || {
+    enabled: false,
+    incomeName: '',
+    incomeIssueDate: '',
+    annualIncome: '',
+    supportingDocType: 'caste',
+    supportingName: '',
+  };
+
+  const updateExtraField = (key, val) => {
+    onChange({
+      ...fields,
+      extraDocs: {
+        ...extraDocs,
+        [key]: val,
+      },
+    });
   };
 
   const handleSubmit = (e) => {
@@ -432,6 +453,114 @@ export default function EditableFields({
         {namePreview.status !== 'empty' && (
           <div className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-white/90 border border-black/10 self-start sm:self-center shadow-sm">
             {fields.aadhaarName.trim()} ↔ {fields.bankName.trim()}
+          </div>
+        )}
+      </div>
+
+      {/* Card 3: Optional Additional Scholarship Documents */}
+      <div className="glass-heritage-card rounded-3xl p-5 space-y-4 border-2 border-indigo-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center shrink-0 shadow-md">
+              <FiFileText className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-indigo-950 text-base">
+                {t('fields.extraCardTitle')}
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {t('fields.extraCardSubtitle')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => updateExtraField('enabled', !extraDocs.enabled)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold border shrink-0 transition-all ${
+              extraDocs.enabled
+                ? 'bg-emerald-600 text-white border-emerald-400'
+                : 'bg-white text-indigo-950 border-amber-300 hover:bg-amber-50'
+            }`}
+          >
+            {extraDocs.enabled ? (
+              <>
+                <FiCheckCircle className="w-3.5 h-3.5" />
+                <span>{t('upload.extraDocsBtnActive')}</span>
+              </>
+            ) : (
+              <>
+                <FiPlusCircle className="w-3.5 h-3.5 text-indigo-700" />
+                <span>{t('upload.extraDocsBtnAdd')}</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {extraDocs.enabled && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-amber-200/70">
+            <FieldBox
+              id="incomeName"
+              label={t('fields.incomeName')}
+              value={extraDocs.incomeName}
+              onChange={(v) => updateExtraField('incomeName', v)}
+              placeholder={t('fields.incomeNamePlaceholder')}
+              confidence={confidence?.income_name}
+              badgeText={badgeText}
+              t={t}
+            />
+
+            <FieldBox
+              id="incomeIssueDate"
+              label={t('fields.incomeIssueDate')}
+              value={extraDocs.incomeIssueDate}
+              onChange={(v) => updateExtraField('incomeIssueDate', v)}
+              placeholder={t('fields.incomeIssueDatePlaceholder')}
+              confidence={confidence?.income_date}
+              badgeText={t('fields.incomeValidityNotice')}
+              maxLength={10}
+              t={t}
+            />
+
+            <FieldBox
+              id="annualIncome"
+              label={t('fields.annualIncome')}
+              value={extraDocs.annualIncome}
+              onChange={(v) => updateExtraField('annualIncome', v.replace(/[^\d]/g, ''))}
+              placeholder={t('fields.annualIncomePlaceholder')}
+              badgeText={badgeText}
+              maxLength={9}
+              t={t}
+            />
+
+            <div className="space-y-2">
+              <div className="space-y-1">
+                <label className="text-sm font-bold text-indigo-950">
+                  {t('fields.supportingDocType')}
+                </label>
+                <select
+                  value={extraDocs.supportingDocType || 'caste'}
+                  onChange={(e) => updateExtraField('supportingDocType', e.target.value)}
+                  className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border-2 border-amber-200/80 bg-white text-sm font-semibold text-indigo-950 focus:outline-none focus:border-amber-500"
+                >
+                  <option value="caste">{t('upload.supportingTypes.caste')}</option>
+                  <option value="ews">{t('upload.supportingTypes.ews')}</option>
+                  <option value="domicile">{t('upload.supportingTypes.domicile')}</option>
+                  <option value="bonafide">{t('upload.supportingTypes.bonafide')}</option>
+                </select>
+              </div>
+
+              <FieldBox
+                id="supportingName"
+                label={t('fields.supportingName')}
+                value={extraDocs.supportingName}
+                onChange={(v) => updateExtraField('supportingName', v)}
+                placeholder={t('fields.supportingNamePlaceholder')}
+                confidence={confidence?.supporting_name}
+                badgeText={badgeText}
+                t={t}
+              />
+            </div>
           </div>
         )}
       </div>

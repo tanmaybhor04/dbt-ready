@@ -5,6 +5,7 @@ import {
   FiFileText,
   FiUserCheck,
   FiLock,
+  FiAward,
 } from 'react-icons/fi';
 import { DbtShieldLogo3D } from './HeritageArt';
 
@@ -87,21 +88,35 @@ export default function Header({
               role="tab"
               aria-selected={activeMode === 'student'}
               onClick={() => onModeChange('student')}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition-all ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition-all ${
                 activeMode === 'student'
                   ? 'bg-gradient-to-b from-white to-amber-50 text-indigo-950 shadow-[0_3px_0_#c7d2fe,0_6px_12px_rgba(0,0,0,0.25)] border border-amber-200/70'
                   : 'text-indigo-100 hover:text-white'
               }`}
             >
               <FiUserCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('app.modeStudent')}</span>
+              <span className="truncate">{t('app.modeStudent')}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'scholarships'}
+              onClick={() => onModeChange('scholarships')}
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                activeMode === 'scholarships'
+                  ? 'bg-gradient-to-b from-white to-amber-50 text-indigo-950 shadow-[0_3px_0_#c7d2fe,0_6px_12px_rgba(0,0,0,0.25)] border border-amber-200/70'
+                  : 'text-indigo-100 hover:text-white'
+              }`}
+            >
+              <FiAward className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+              <span className="truncate">{t('app.modeScholarships')}</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeMode === 'batch'}
               onClick={() => onModeChange('batch')}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition-all ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-[40px] rounded-lg text-xs sm:text-sm font-bold transition-all ${
                 activeMode === 'batch'
                   ? 'bg-gradient-to-b from-white to-amber-50 text-indigo-950 shadow-[0_3px_0_#c7d2fe,0_6px_12px_rgba(0,0,0,0.25)] border border-amber-200/70'
                   : 'text-indigo-100 hover:text-white'

@@ -418,6 +418,18 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /api/batch-check
             Method: POST
+        GetScholarships:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/scholarships
+            Method: GET
+        PostScholarships:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/scholarships
+            Method: POST
         GetHealth:
           Type: HttpApi
           Properties:

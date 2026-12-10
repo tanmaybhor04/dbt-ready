@@ -14,6 +14,7 @@
     "continue": "Continue",
     "stepOf": "Step {{current}} of {{total}}",
     "modeStudent": "Student Check",
+    "modeScholarships": "Scholarships",
     "modeBatch": "College Batch CSV (Preview)",
     "awsBadge": "AWS • 0 Docs Stored",
     "heritageCrest": "Sovereign DBT Pre-Check"
@@ -188,7 +189,23 @@
       "invalidType": "Please select a valid image file (JPG, PNG, or WEBP).",
       "extractFailed": "Could not read documents clearly. Please check your connection or enter details manually."
     },
-    "manualFallback": "Enter Details Manually Instead"
+    "manualFallback": "Enter Details Manually Instead",
+    "extraDocsToggleTitle": "Optional: Full Scholarship Document Pack",
+    "extraDocsToggleSub": "Also check your Income Certificate (1-yr validity & name) and Caste / EWS / Domicile / Bonafide name match against Aadhaar.",
+    "extraDocsBadge": "Optional • Full NSP Check",
+    "extraDocsBtnAdd": "Add Income & Caste / Bonafide Docs",
+    "extraDocsBtnActive": "Extra Docs Included",
+    "incomeTitle": "Income Certificate (Optional)",
+    "incomeHint": "Checks Issue Date (within 12 months), Name match, and Annual Family Income",
+    "supportingTitle": "Caste / EWS / Domicile / Bonafide (Optional)",
+    "supportingHint": "Cross-checks Student Name consistency against your Aadhaar card",
+    "supportingTypeLabel": "Certificate Type",
+    "supportingTypes": {
+      "caste": "Caste / NCL Certificate",
+      "ews": "EWS Certificate",
+      "domicile": "Domicile Certificate",
+      "bonafide": "College Bonafide / Marksheet"
+    }
   },
   "fields": {
     "title": "Verify Extracted Details",
@@ -231,6 +248,18 @@
       "ifscRequired": "Please enter the 11-character IFSC code.",
       "accountRequired": "Please enter at least the last 4 digits of your account number."
     },
+    "extraCardTitle": "Additional Scholarship Documents (Optional)",
+    "extraCardSubtitle": "Cross-check your Income Certificate validity and Caste/Domicile/Bonafide name consistency against Aadhaar.",
+    "incomeName": "Name on Income Certificate",
+    "incomeNamePlaceholder": "e.g., Priya Sharma",
+    "incomeIssueDate": "Income Certificate Issue Date",
+    "incomeIssueDatePlaceholder": "DD/MM/YYYY",
+    "annualIncome": "Annual Family Income (₹)",
+    "annualIncomePlaceholder": "e.g., 180000",
+    "supportingDocType": "Supporting Certificate Type",
+    "supportingName": "Student Name on Supporting Certificate",
+    "supportingNamePlaceholder": "e.g., Priya Sharma",
+    "incomeValidityNotice": "Most portals require Income Certificates issued within the last 12 months.",
     "continueBtn": "Looks Good — Next Step"
   },
   "declaration": {
@@ -340,9 +369,17 @@
       "own_name": "Account Ownership",
       "active_12m": "Account Activity (Last 12 Months)",
       "aadhaar_seeded": "Aadhaar Seeding & NPCI Mapping",
-      "mobile_linked": "Mobile Number Linked to Aadhaar"
+      "mobile_linked": "Mobile Number Linked to Aadhaar",
+      "income_name_match": "Income Certificate Name Match",
+      "income_validity": "Income Certificate Validity (12 Months)",
+      "supporting_doc_match": "Caste / Domicile / Bonafide Name Match"
     },
-    "unknownNote": "You selected \"I don't know\". Please verify this directly with your bank branch or official UIDAI check before scholarship disbursement."
+    "unknownNote": "You selected \"I don't know\". Please verify this directly with your bank branch or official UIDAI check before scholarship disbursement.",
+    "scholarshipsCtaGreenTitle": "Your DBT Pipeline is Ready — Find Eligible Scholarships!",
+    "scholarshipsCtaGreenDesc": "Explore NSP, AICTE & State scholarships matching your profile with pre-verified document checklists.",
+    "scholarshipsCtaWarnTitle": "Next: Check Eligible Scholarships (Fix Flagged Issues First)",
+    "scholarshipsCtaWarnDesc": "Preview schemes you qualify for while fixing your flagged bank or document issues above.",
+    "scholarshipsCtaBtn": "Find Eligible Scholarships"
   },
   "letter": {
     "modalTitle": "Formal Bank Request Letter",
@@ -381,7 +418,8 @@
     "subtitle": "Upload or paste a student roster CSV (no Aadhaar numbers — only names, IFSC, and last 4 account digits) to spot likely DBT rejections before portal submission.",
     "privacyWarning": "Privacy rule: Never include 12-digit Aadhaar numbers in CSV uploads. Use Student ID, Aadhaar Name, Bank Name, IFSC, and last 4 digits.",
     "uploadCsv": "Upload CSV File",
-    "loadSampleBtn": "Load Sample College Batch (Dummy Data)",
+    "loadSampleBtn": "Load Sample 10-Student Cohort",
+    "runSampleDemoBtn": "Load & Run 10-Student Demo",
     "runBatchBtn": "Run Batch Pre-Check",
     "running": "Checking student rows...",
     "downloadFlaggedBtn": "Download Flagged Students (CSV)",
@@ -397,6 +435,66 @@
     "colIfsc": "IFSC",
     "colStatus": "Status",
     "colIssues": "Detected Issues"
+  },
+  "scholarships": {
+    "badge": "Post-Verification Scheme Finder",
+    "title": "Eligible Scholarships & Scheme Search",
+    "subtitle": "Search central, AICTE, and state scholarships after verifying your DBT & document readiness.",
+    "bannerGreenTitle": "Your Bank & Aadhaar Are DBT Ready!",
+    "bannerGreenSub": "You can safely apply to matching schemes below using your verified records.",
+    "bannerWarnTitle": "Fix Flagged DBT Issues Before Locking Forms",
+    "bannerWarnSub": "You can browse matching schemes below, but fix your flagged Aadhaar/Bank/Certificate issues first to prevent payment rejection.",
+    "bannerUncheckedTitle": "Tip: Run Your 60-Second DBT Check First",
+    "bannerUncheckedSub": "Verify your Aadhaar & bank account first so you know your money won't fail after approval.",
+    "bannerRunCheckBtn": "Run DBT Check",
+    "docBadges": {
+      "aadhaar_bank": "Aadhaar + Bank",
+      "income": "Income Cert",
+      "supporting": "Caste / EWS / Domicile",
+      "bonafide": "College Bonafide"
+    },
+    "docStatus": {
+      "verified": "Verified",
+      "warning": "Fix Needed",
+      "pending": "Check / Carry"
+    },
+    "searchPlaceholder": "Search scheme name, course (BTech, School, OBC, Girls, MahaDBT)...",
+    "filterCategory": "Category",
+    "filterEducation": "Education",
+    "filterIncome": "Family Income",
+    "filterState": "State",
+    "filterGender": "Gender",
+    "allOption": "All",
+    "allIndia": "All India",
+    "categories": ["All", "General", "EWS", "OBC", "SC", "ST", "Minority"],
+    "educations": {
+      "all": "All Levels",
+      "school": "Class 9–12 / School",
+      "diploma": "Diploma / ITI / Polytechnic",
+      "ug": "Undergraduate (UG)",
+      "pg": "Postgraduate (PG)"
+    },
+    "incomes": {
+      "all": "Any Income",
+      "150000": "Up to ₹1.5 Lakh",
+      "250000": "Up to ₹2.5 Lakh",
+      "450000": "Up to ₹4.5 Lakh",
+      "800000": "Up to ₹8.0 Lakh"
+    },
+    "states": ["All India", "Maharashtra"],
+    "genders": {
+      "all": "All Students",
+      "female": "Girl Students Only",
+      "male": "Male"
+    },
+    "resetFilters": "Reset Filters",
+    "resultsCount": "{{count}} matching scholarship(s) found",
+    "incomeLimitLabel": "Income Cap: Up to ₹{{amount}}",
+    "requiredDocsTitle": "Required Documents & Your Status",
+    "applyBtn": "Apply on Official Portal",
+    "emptyTitle": "No matching schemes for these exact filters",
+    "emptyDesc": "Try raising the income cap or clearing filters to explore more central and state schemes.",
+    "disclaimer": "Indicative public scheme guide: Verify current academic-year deadlines and official eligibility circulars on scholarships.gov.in or your state portal before submitting."
   },
   "footer": {
     "hackathon": "Built for Campus to Cloud Hackathon, Techfest 2026-27",

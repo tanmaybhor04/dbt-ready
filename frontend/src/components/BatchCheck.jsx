@@ -16,10 +16,14 @@ import { runBatchCheck } from '../utils/api';
 const SAMPLE_BATCH_CSV = `student_id,aadhaar_name,bank_name,ifsc,account_no_last4
 STU-101,PRIYA SHARMA,PRIYA SHARMA,SBIN0001109,9054
 STU-102,RAHUL KUMAR,R. KUMAR,SBIN0001234,4521
-STU-103,PRIYA SHARMA,SMT PRIYA SHARMA,ICIC0000321,7842
+STU-103,SNEHA PATEL,SMT SNEHA PATEL,ICIC0000321,7842
 STU-104,ANITA KUMARI DEVI,SURESH PRASAD,PUNB0123400,9013
 STU-105,VIKAS YADAV,VIKAS YADAV,BADIFSC99,3312
-STU-106,MOHD ARIF KHAN,MOHAMMAD ARIF KHAN,UBIN0531243,8820`;
+STU-106,MOHD ARIF KHAN,MOHAMMAD ARIF KHAN,UBIN0531243,8820
+STU-107,AMIT SHARMA,SHARMA AMIT,HDFC0001201,6104
+STU-108,POOJA DESHMUKH,POOJA DESHMUKH,MAHB0000150,2490
+STU-109,ROHIT VERMA,ROHIT VERMA,CNRB0002410,12
+STU-110,KAVITA NAIR,KAVITA RAMESH NAIR,FDRL0001025,5518`;
 
 export default function BatchCheck({ language, t }) {
   const [csvText, setCsvText] = useState(SAMPLE_BATCH_CSV);
@@ -42,12 +46,13 @@ export default function BatchCheck({ language, t }) {
     e.target.value = '';
   };
 
-  const handleRunBatch = async () => {
-    if (!csvText.trim()) return;
+  const handleRunBatch = async (overrideCsv = null) => {
+    const textToRun = typeof overrideCsv === 'string' ? overrideCsv : csvText;
+    if (!textToRun.trim()) return;
     setLoading(true);
     setError('');
     try {
-      const res = await runBatchCheck({ csvText, language });
+      const res = await runBatchCheck({ csvText: textToRun, language });
       setBatchResult(res);
       setFilter('all');
     } catch (err) {
@@ -61,6 +66,11 @@ export default function BatchCheck({ language, t }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleLoadAndRunSample = () => {
+    setCsvText(SAMPLE_BATCH_CSV);
+    handleRunBatch(SAMPLE_BATCH_CSV);
   };
 
   const handleDownloadFlagged = () => {
@@ -142,6 +152,16 @@ export default function BatchCheck({ language, t }) {
             <FiZap className="w-4 h-4 text-indigo-700" />
             <span>{t('batch.loadSampleBtn')}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={handleLoadAndRunSample}
+            disabled={loading}
+            className="btn-3d-gold inline-flex items-center gap-2 px-4 py-2.5 min-h-[48px] rounded-xl text-sm font-extrabold disabled:opacity-60"
+          >
+            <FiPlay className="w-4 h-4 text-indigo-950" />
+            <span>{t('batch.runSampleDemoBtn')}</span>
+          </button>
         </div>
 
         <textarea
@@ -161,7 +181,7 @@ export default function BatchCheck({ language, t }) {
 
         <button
           type="button"
-          onClick={handleRunBatch}
+          onClick={() => handleRunBatch()}
           disabled={loading}
           className="btn-3d-indigo w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[50px] rounded-xl font-extrabold text-sm sm:text-base disabled:opacity-60"
         >

@@ -34,11 +34,14 @@ if _BACKEND_ROOT not in sys.path:
 from extract.handler import strip_aadhaar_numbers
 from matching.engine import match_names
 from matching.knowledge_base import get_fix_steps, get_rejection_reason
+from matching.scholarships import search_scholarships
 from matching.validators import (
     _parse_dob,
     check_dob_consistency,
+    parse_annual_income,
     validate_account_last4,
     validate_ifsc,
+    validate_income_certificate_date,
 )
 
 logger = logging.getLogger(__name__)
@@ -949,6 +952,98 @@ def process_verdict(payload: Dict[str, Any]) -> Dict[str, Any]:
             "fix_steps": get_fix_steps("MOBILE_NOT_LINKED", language),
         })
 
+    # 9-11. Optional Additional Scholarship Documents (Income / Caste / Domicile / Bonafide)
+    extra_docs = payload.get("extra_docs") or {}
+    income_name = " ".join(strip_aadhaar_numbers(str(extra_docs.get("income_name") or ""), replacement="").split())
+    income_issue_date = strip_aadhaar_numbers(str(extra_docs.get("income_issue_date") or "")).strip()
+    annual_income_raw = extra_docs.get("annual_income")
+    annual_income_val = parse_annual_income(annual_income_raw)
+    supporting_name = " ".join(strip_aadhaar_numbers(str(extra_docs.get("supporting_name") or ""), replacement="").split())
+    supporting_doc_type = str(extra_docs.get("supporting_doc_type") or "caste").strip().lower()
+    extra_enabled = bool(extra_docs.get("enabled"))
+
+    income_check_statuses: List[str] = []
+    supporting_check_statuses: List[str] = []
+
+    if extra_enabled or income_name or income_issue_date:
+        if income_name:
+            inc_name_res = match_names(aadhaar_name, income_name)
+            inc_name_status = str(inc_name_res["status"])
+            income_check_statuses.append(inc_name_status)
+            checks.append({
+                "id": "income_name_match",
+                "label": "आय प्रमाण पत्र नाम मिलान" if is_hi else "Income Certificate Name Match",
+                "status": inc_name_status,
+                "found": (
+                    f"आधार: '{aadhaar_name or 'N/A'}' | आय प्रमाण पत्र: '{income_name}' (स्कोर: {inc_name_res['score']:.2f})"
+                    if is_hi
+                    else f"Aadhaar: '{aadhaar_name or 'N/A'}' | Income Cert: '{income_name}' (score: {inc_name_res['score']:.2f})"
+                ),
+                "reason_code": "INCOME_NAME_MATCH" if inc_name_status == "green" else "INCOME_NAME_MISMATCH",
+                "kb_code": "INCOME_NAME_MISMATCH",
+                "fix_steps": get_fix_steps("INCOME_NAME_MISMATCH", language) if inc_name_status != "green" else [],
+            })
+
+        inc_date_res = validate_income_certificate_date(income_issue_date)
+        inc_date_status = str(inc_date_res["status"])
+        income_check_statuses.append(inc_date_status)
+        inc_amt_suffix = f" | ₹{annual_income_val:,}/yr" if annual_income_val is not None else ""
+        if is_hi:
+            inc_date_found = (
+                f"जारी तिथि: {inc_date_res['normalized'] or (income_issue_date or 'दर्ज नहीं')}{inc_amt_suffix} — "
+                + (
+                    "वैध (12 माह के भीतर)"
+                    if inc_date_status == "green"
+                    else "अवधि समाप्त / 1 वर्ष से पुराना"
+                    if inc_date_status == "red"
+                    else "जारी तिथि की 1-वर्षीय वैधता जांचें"
+                )
+            )
+        else:
+            inc_date_found = f"{inc_date_res['reason']}{inc_amt_suffix}"
+        checks.append({
+            "id": "income_validity",
+            "label": "आय प्रमाण पत्र वैधता (12 माह)" if is_hi else "Income Certificate Validity (12 Months)",
+            "status": inc_date_status,
+            "found": inc_date_found,
+            "reason_code": "INCOME_CERT_VALID" if inc_date_status == "green" else "INCOME_CERT_EXPIRED",
+            "kb_code": "INCOME_CERT_EXPIRED",
+            "fix_steps": get_fix_steps("INCOME_CERT_EXPIRED", language) if inc_date_status != "green" else [],
+        })
+
+    if supporting_name:
+        doc_label_map_en = {
+            "caste": "Caste / EWS Certificate",
+            "ews": "EWS Certificate",
+            "domicile": "Domicile Certificate",
+            "bonafide": "College Bonafide / Marksheet",
+        }
+        doc_label_map_hi = {
+            "caste": "जाति / EWS प्रमाण पत्र",
+            "ews": "EWS प्रमाण पत्र",
+            "domicile": "निवास (Domicile) प्रमाण पत्र",
+            "bonafide": "कॉलेज बोनाफाइड / मार्कशीट",
+        }
+        doc_label_en = doc_label_map_en.get(supporting_doc_type, "Caste / Domicile / Bonafide")
+        doc_label_hi = doc_label_map_hi.get(supporting_doc_type, "सहायक प्रमाण पत्र")
+
+        supp_res = match_names(aadhaar_name, supporting_name)
+        supp_status = str(supp_res["status"])
+        supporting_check_statuses.append(supp_status)
+        checks.append({
+            "id": "supporting_doc_match",
+            "label": f"{doc_label_hi} नाम मिलान" if is_hi else f"{doc_label_en} Name Match",
+            "status": supp_status,
+            "found": (
+                f"आधार: '{aadhaar_name or 'N/A'}' | {doc_label_hi}: '{supporting_name}' (स्कोर: {supp_res['score']:.2f})"
+                if is_hi
+                else f"Aadhaar: '{aadhaar_name or 'N/A'}' | {doc_label_en}: '{supporting_name}' (score: {supp_res['score']:.2f})"
+            ),
+            "reason_code": "SUPPORTING_DOC_MATCH" if supp_status == "green" else "SUPPORTING_DOC_NAME_MISMATCH",
+            "kb_code": "SUPPORTING_DOC_NAME_MISMATCH",
+            "fix_steps": get_fix_steps("SUPPORTING_DOC_NAME_MISMATCH", language) if supp_status != "green" else [],
+        })
+
     statuses = [c["status"] for c in checks]
     if "red" in statuses:
         overall = "red"
@@ -1032,10 +1127,26 @@ def process_verdict(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     logger.info("Processed /verdict (overall=%s, issues=%d).", overall, issues_found)
 
+    def _collapse_doc_status(st_list: List[str]) -> str:
+        if not st_list:
+            return "unchecked"
+        if "red" in st_list:
+            return "red"
+        if "amber" in st_list:
+            return "amber"
+        return "green"
+
+    verified_docs = {
+        "aadhaar_bank": overall,
+        "income": _collapse_doc_status(income_check_statuses),
+        "supporting": _collapse_doc_status(supporting_check_statuses),
+    }
+
     return {
         "overall": overall,
         "checks": public_checks,
         "ifsc_details": ifsc_details,
+        "verified_docs": verified_docs,
         "explanation": {
             "lang": language,
             "text": explanation_text,
@@ -1225,6 +1336,14 @@ def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 "body": json.dumps(get_anonymous_stats()),
             }
 
+        if method == "GET" and path.endswith("/scholarships"):
+            qsp = event.get("queryStringParameters") or {}
+            return {
+                "statusCode": 200,
+                "headers": CORS_HEADERS,
+                "body": json.dumps(search_scholarships(qsp)),
+            }
+
         if method == "GET" and "/ifsc/" in path:
             path_params = event.get("pathParameters") or {}
             raw_code = path_params.get("code")
@@ -1247,6 +1366,8 @@ def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
         if path.endswith("/batch-check"):
             result = process_batch_check(payload)
+        elif path.endswith("/scholarships"):
+            result = search_scholarships(payload)
         else:
             result = process_verdict(payload)
 

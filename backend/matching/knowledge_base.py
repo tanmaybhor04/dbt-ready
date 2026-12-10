@@ -285,6 +285,77 @@ REJECTION_REASONS = {
             "आप https://ifsc.bankifsccode.com/ पर भी IFSC सत्यापित कर सकते हैं।",
         ],
     },
+    "INCOME_CERT_EXPIRED": {
+        "code": "INCOME_CERT_EXPIRED",
+        "title_en": "Income Certificate Expired or Invalid Date",
+        "title_hi": "आय प्रमाण पत्र की वैधता समाप्त या अमान्य तिथि",
+        "description_en": (
+            "Scholarship portals generally require an Income Certificate issued within the "
+            "last 12 months (or current financial year) by a Tehsildar/Competent Authority. "
+            "Uploading an older certificate is a common reason applications get returned or rejected."
+        ),
+        "description_hi": (
+            "छात्रवृत्ति पोर्टल आमतौर पर पिछले 12 महीनों (या चालू वित्तीय वर्ष) के भीतर "
+            "तहसीलदार/सक्षम अधिकारी द्वारा जारी आय प्रमाण पत्र मांगते हैं। पुराना प्रमाण पत्र "
+            "अपलोड करने पर आवेदन अस्वीकार हो सकता है।"
+        ),
+        "fix_steps_en": [
+            "Check the Issue Date printed on your Income Certificate (typically valid for 1 year / 365 days).",
+            "If older than 12 months, apply for a fresh Income Certificate via your State e-District / MahaOnline portal or Tehsildar office.",
+            "Ensure the certificate carries a valid Barcode / Certificate ID for online verification.",
+        ],
+        "fix_steps_hi": [
+            "अपने आय प्रमाण पत्र पर जारी होने की तिथि जांचें (यह आमतौर पर 1 वर्ष / 365 दिन के लिए मान्य होता है)।",
+            "यदि यह 12 महीने से पुराना है, तो राज्य e-District / MahaOnline पोर्टल या तहसील कार्यालय से नया आय प्रमाण पत्र बनवाएं।",
+            "सुनिश्चित करें कि प्रमाण पत्र पर ऑनलाइन सत्यापन के लिए स्पष्ट प्रमाण पत्र क्रमांक / बारकोड अंकित है।",
+        ],
+    },
+    "INCOME_NAME_MISMATCH": {
+        "code": "INCOME_NAME_MISMATCH",
+        "title_en": "Name Mismatch on Income Certificate",
+        "title_hi": "आय प्रमाण पत्र में नाम मेल नहीं खाता",
+        "description_en": (
+            "The student/holder name on your Income Certificate does not match your Aadhaar card name. "
+            "Scholarship verification officers frequently flag discrepancies across supporting documents."
+        ),
+        "description_hi": (
+            "आपके आय प्रमाण पत्र पर दर्ज नाम आपके आधार कार्ड के नाम से मेल नहीं खाता। "
+            "सत्यापन अधिकारी अक्सर दस्तावेजों के बीच नाम के अंतर पर आवेदन रोक देते हैं।"
+        ),
+        "fix_steps_en": [
+            "Compare the spelling and surname order on your Income Certificate against your Aadhaar card.",
+            "If issued in a parent's name, confirm your portal allows parent-name income certificates for minor/dependent students; otherwise get it issued or corrected in your name.",
+            "Request a correction on your state e-District portal before submitting your scholarship form.",
+        ],
+        "fix_steps_hi": [
+            "अपने आय प्रमाण पत्र पर नाम की स्पेलिंग और उपनाम का क्रम आधार कार्ड से मिलाएं।",
+            "यदि यह माता-पिता के नाम पर है, तो पोर्टल के नियम जांचें; अन्यथा छात्रवृत्ति के लिए अपने नाम पर सही प्रमाण पत्र बनवाएं।",
+            "फॉर्म लॉक करने से पहले राज्य e-District पोर्टल पर सुधार के लिए आवेदन करें।",
+        ],
+    },
+    "SUPPORTING_DOC_NAME_MISMATCH": {
+        "code": "SUPPORTING_DOC_NAME_MISMATCH",
+        "title_en": "Name Mismatch on Caste / Domicile / Bonafide Certificate",
+        "title_hi": "जाति / निवास / बोनाफाइड प्रमाण पत्र में नाम अंतर",
+        "description_en": (
+            "The student name on your supporting Caste, EWS, Domicile, or Bonafide certificate "
+            "differs from your Aadhaar card (such as initials, middle name, or spelling differences)."
+        ),
+        "description_hi": (
+            "आपके जाति, EWS, निवास या बोनाफाइड प्रमाण पत्र पर लिखा नाम आधार कार्ड के नाम से "
+            "अलग है (जैसे शॉर्ट नाम, मध्य नाम या स्पेलिंग का अंतर)।"
+        ),
+        "fix_steps_en": [
+            "Ensure your Caste, Domicile, and College Bonafide certificates match your Aadhaar card spelling and full surname.",
+            "For College Bonafide / Fee Receipt mismatches, ask your college office for a corrected letter matching Aadhaar.",
+            "For Caste/Domicile mismatches, obtain an affidavit or correction endorsement from the issuing Tehsildar/Sub-Divisional office.",
+        ],
+        "fix_steps_hi": [
+            "सुनिश्चित करें कि आपके जाति, निवास और कॉलेज बोनाफाइड प्रमाण पत्र पर नाम की स्पेलिंग आधार कार्ड से मेल खाती हो।",
+            "बोनाफाइड या फीस रसीद में अंतर होने पर कॉलेज कार्यालय से आधार के अनुसार नया पत्र प्राप्त करें।",
+            "जाति/निवास प्रमाण पत्र में अंतर होने पर तहसील कार्यालय से सुधार या हलफनामा करवाएं।",
+        ],
+    },
 }
 
 

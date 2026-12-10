@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import extract.handler as extract_handler
 import verdict.handler as verdict_handler
+from matching.scholarships import search_scholarships
 
 LOCAL_MODE = True
 extract_handler.LOCAL_MODE = LOCAL_MODE
@@ -95,3 +96,20 @@ async def batch_check(request: Request):
         raise HTTPException(status_code=400, detail="Invalid JSON request body")
 
     return verdict_handler.process_batch_check(payload)
+
+
+@app.get("/api/scholarships")
+async def get_scholarships(request: Request):
+    """Filter curated scholarship schemes via query parameters."""
+    return search_scholarships(dict(request.query_params))
+
+
+@app.post("/api/scholarships")
+async def post_scholarships(request: Request):
+    """Filter curated scholarship schemes and annotate document readiness."""
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON request body")
+
+    return search_scholarships(payload or {})

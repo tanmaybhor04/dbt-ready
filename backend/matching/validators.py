@@ -426,3 +426,108 @@ def check_dob_consistency(aadhaar_dob: str, bank_dob: str) -> Dict[str, object]:
         "bank_normalized": b_iso,
         "reason": f"Date of birth mismatch: Aadhaar ({a_iso}) vs Bank ({b_iso}).",
     }
+
+
+def validate_income_certificate_date(
+    issue_date_str: str,
+    reference_date: Optional[datetime] = None,
+    max_age_days: int = 365,
+) -> Dict[str, object]:
+    """
+    Validate an Income Certificate issue date against typical 1-year scholarship validity.
+
+    Returns:
+        Dict with keys:
+            - valid: bool (True if date parsed and is not in the future)
+            - status: 'green' | 'amber' | 'red'
+            - expired: bool
+            - age_days: Optional[int]
+            - normalized: ISO YYYY-MM-DD string or ''
+            - reason: explanation string
+    """
+    if not issue_date_str or not isinstance(issue_date_str, str) or not issue_date_str.strip():
+        return {
+            "valid": False,
+            "status": "amber",
+            "expired": False,
+            "age_days": None,
+            "normalized": "",
+            "reason": "Income certificate issue date not provided — verify 12-month validity manually.",
+        }
+
+    dt_issue = _parse_dob(issue_date_str)
+    if dt_issue is None:
+        return {
+            "valid": False,
+            "status": "amber",
+            "expired": False,
+            "age_days": None,
+            "normalized": "",
+            "reason": f"Could not parse issue date '{issue_date_str.strip()}' (expected DD/MM/YYYY).",
+        }
+
+    ref = (reference_date or datetime.now()).date()
+    issue_day = dt_issue.date()
+    iso = issue_day.strftime("%Y-%m-%d")
+    age_days = (ref - issue_day).days
+
+    if age_days < -1:
+        return {
+            "valid": False,
+            "status": "red",
+            "expired": False,
+            "age_days": age_days,
+            "normalized": iso,
+            "reason": f"Issue date ({iso}) is in the future — check for an OCR typo.",
+        }
+
+    if age_days > max_age_days:
+        return {
+            "valid": True,
+            "status": "red",
+            "expired": True,
+            "age_days": age_days,
+            "normalized": iso,
+            "reason": (
+                f"Issued on {iso} ({age_days} days ago) — older than 12 months. "
+                "Most scholarship portals require renewal within 1 year."
+            ),
+        }
+
+    if age_days >= 330:
+        return {
+            "valid": True,
+            "status": "amber",
+            "expired": False,
+            "age_days": age_days,
+            "normalized": iso,
+            "reason": (
+                f"Issued on {iso} ({age_days} days ago) — nearing 1-year expiry. "
+                "Confirm financial-year validity before portal deadline."
+            ),
+        }
+
+    return {
+        "valid": True,
+        "status": "green",
+        "expired": False,
+        "age_days": age_days,
+        "normalized": iso,
+        "reason": f"Issued on {iso} ({max(0, age_days)} days ago) — within 12-month validity.",
+    }
+
+
+def parse_annual_income(val: Any) -> Optional[int]:
+    """Parse annual family income string/int into integer INR, or None."""
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        return int(val) if val >= 0 else None
+    digits = re.sub(r"[^\d]", "", str(val))
+    if not digits:
+        return None
+    try:
+        amount = int(digits)
+        return amount if amount >= 0 else None
+    except ValueError:
+        return None
